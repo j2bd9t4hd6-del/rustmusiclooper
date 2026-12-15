@@ -20,7 +20,7 @@ pub const HOP_LENGTH: usize = 512;
 pub const N_MELS: usize = 128;
 pub const N_CHROMA: usize = 12;
 
-const ACCEPTABLE_NOTE_DEVIATION: f32 = 0.15;
+const ACCEPTABLE_NOTE_DEVIATION: f32 = 0.0875;
 const ACCEPTABLE_LOUDNESS_DIFFERENCE: f32 = 0.5;
 const NUM_TEST_BEATS: usize = 12;
 const TUNING: f32 = 0.0; // simplified: skip librosa's estimate_tuning
@@ -126,7 +126,8 @@ pub fn find_loop_pairs(audio: &AudioData, params: &Params) -> Vec<LoopPairRespon
         bpm = 120.0;
         (0..n_frames).collect()
     } else {
-        let env = onset_strength(&mel_spec, N_MELS, n_frames, N_FFT, HOP_LENGTH);
+        // PyMusicLooper uses aggregate=np.median for beat_track and plp
+        let env = onset_strength(&mel_spec, N_MELS, n_frames, N_FFT, HOP_LENGTH, true);
         bpm = tempo::estimate_tempo(&env, rate as f32, HOP_LENGTH);
         let beats_dp = beat_track::beat_track(&env, rate as f32, HOP_LENGTH, bpm);
         let n_dp = beats_dp.len();

@@ -15,20 +15,35 @@
 /// `lag + n_fft // (2 * hop_length)` zeros (when center=True). With default
 /// `lag=1`, `max_size=1` (ref=S), the flux is `max(0, S[t] - S[t-1])` for
 /// t >= 1, and the result is left-padded by `1 + n_fft // (2*hop)` frames.
-pub fn onset_strength(mel: &[f32], n_mels: usize, n_frames: usize, n_fft: usize, hop_length: usize) -> Vec<f32> {
+///
+/// `aggregate` controls how the flux is aggregated over frequency bins:
+/// `true` = `np.median` (used by `beat_track` and `plp`),
+/// `false` = `np.mean` (default for `onset_strength`).
+pub fn onset_strength(mel: &[f32], n_mels: usize, n_frames: usize, n_fft: usize, hop_length: usize, aggregate_median: bool) -> Vec<f32> {
     let lag = 1;
     let pad = lag + n_fft / (2 * hop_length);
 
     // Flux for t = lag..n_frames: max(0, S[t] - S[t-1])
     let mut flux = vec![0.0f32; n_frames - lag];
     for t in 0..n_frames - lag {
-        let mut sum = 0.0f64;
+        let mut vals = vec![0.0f64; n_mels];
         for m in 0..n_mels {
             let cur = mel[m * n_frames + (t + lag)] as f64;
             let prev = mel[m * n_frames + t] as f64;
-            sum += (cur - prev).max(0.0);
+            vals[m] = (cur - prev).max(0.0);
         }
-        flux[t] = (sum / n_mels as f64) as f32;
+        flux[t] = if aggregate_median {
+            let mut sorted = vals.clone();
+            sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            let n = sorted.len();
+            if n % 2 == 1 {
+                sorted[n / 2] as f32
+            } else {
+                ((sorted[n / 2 - 1] + sorted[n / 2]) * 0.5) as f32
+            }
+        } else {
+            (vals.iter().sum::<f64>() / n_mels as f64) as f32
+        };
     }
 
     // Left-pad with `pad` zeros, then trim to n_frames (matching librosa).

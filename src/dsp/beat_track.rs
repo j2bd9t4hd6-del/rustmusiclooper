@@ -124,8 +124,9 @@ fn beat_track_dp(
         let mut best_loc: i64 = -1;
 
         // Search predecessors: loc in (i - fpb/2) down to (i - 2*fpb - 1)
-        let start = (i as i64 - (fpb / 2.0).round() as i64).max(0);
-        let end = (i as i64 - 2 * frames_per_beat as i64 - 1).max(-1);
+        // Match Python's range(start, end, -1): start >= loc > end
+        let start = i as i64 - (fpb / 2.0).round() as i64;
+        let end = i as i64 - 2 * frames_per_beat as i64 - 1;
 
         let mut loc = start;
         while loc > end {
@@ -261,26 +262,21 @@ fn trim_beats(localscore: &[f32], beats: &mut [bool], trim: bool) {
 
     // Trim leading beats.
     let mut i = 0usize;
-    while i < n && beats[i] {
-        if localscore[i] <= threshold {
-            beats[i] = false;
-        } else {
+    while i < n {
+        if beats[i] && localscore[i] > threshold {
             break;
         }
+        beats[i] = false;
         i += 1;
     }
 
     // Trim trailing beats.
     let mut i = n - 1;
     loop {
-        if !beats[i] {
+        if beats[i] && localscore[i] > threshold {
             break;
         }
-        if localscore[i] <= threshold {
-            beats[i] = false;
-        } else {
-            break;
-        }
+        beats[i] = false;
         if i == 0 {
             break;
         }
