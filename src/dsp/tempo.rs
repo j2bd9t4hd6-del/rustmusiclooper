@@ -19,10 +19,12 @@ const MAX_TEMPO: f32 = 320.0;
 
 /// Estimate the global tempo (BPM) from an onset strength envelope.
 ///
-/// Matches `librosa.feature.tempo(onset_envelope=env, sr=sr, hop_length=hop)`
-/// with default parameters (`start_bpm=120`, `std_bpm=1.0`, `ac_size=8.0`,
-/// `max_tempo=320.0`, `aggregate=np.mean`).
-pub fn estimate_tempo(env: &[f32], sr: f32, hop_length: usize) -> f32 {
+/// Matches `librosa.beat.beat_track(onset_envelope=env)` which calls
+/// `librosa.feature.tempo` with the DEFAULT `sr=22050` (PyMusicLooper does
+/// not pass `sr` to `beat_track`).
+pub fn estimate_tempo(env: &[f32], _sr: f32, hop_length: usize) -> f32 {
+    // PyMusicLooper doesn't pass sr to beat_track, so librosa uses default sr=22050
+    let sr = 22050.0f32;
     let n = env.len();
     if n < 4 {
         return START_BPM;
@@ -56,19 +58,18 @@ pub fn estimate_tempo(env: &[f32], sr: f32, hop_length: usize) -> f32 {
         .collect();
 
     // --- 4. log-normal prior + max_tempo masking ---
-    // librosa: max_idx = int(np.argmax(bpms < max_tempo))  => first index where
-    // bpm >= max_tempo.  logprior[:max_idx] = -inf  => kill bins BELOW max_tempo.
-    // (This looks inverted but matches librosa's actual behavior.)
+    // librosa: bpms[0] = inf, bpms[k] = 60*sr/(hop*k) for k=1..win_length-1
+    // max_idx = argmax(bpms < max_tempo) = first index where bpm < max_tempo
+    // logprior[:max_idx] = -inf  => kill bins with index < max_idx (bpm >= max_tempo)
     let log_start = (START_BPM).log2();
-    let max_idx = bpms
-        .iter()
-        .position(|&b| b >= MAX_TEMPO)
-        .unwrap_or(bpms.len());
-    let logprior: Vec<f32> = bpms
-        .iter()
-        .enumerate()
-        .map(|(i, &bpm)| {
-            if i < max_idx {
+    let max_idx = (1..win_length)
+        .find(|&k| 60.0 * sr / (hop_length as f32 * k as f32) < MAX_TEMPO)
+        .map(|k| k - 1)
+        .unwrap_or(0);
+    let logprior: Vec<f32> = (1..win_length)
+        .map(|k| {
+            let bpm = 60.0 * sr / (hop_length as f32 * k as f32);
+            if k < max_idx {
                 f32::NEG_INFINITY
             } else {
                 let d = (bpm.log2() - log_start) / STD_BPM;

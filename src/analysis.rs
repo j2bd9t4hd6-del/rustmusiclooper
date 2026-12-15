@@ -127,7 +127,7 @@ pub fn find_loop_pairs(audio: &AudioData, params: &Params) -> Vec<LoopPairRespon
         (0..n_frames).collect()
     } else {
         // PyMusicLooper uses aggregate=np.median for beat_track and plp
-        let env = onset_strength(&mel_spec, N_MELS, n_frames, N_FFT, HOP_LENGTH, true);
+        let env = onset_strength(&mel_spec, N_MELS, n_frames, N_FFT, HOP_LENGTH, false);
         bpm = tempo::estimate_tempo(&env, rate as f32, HOP_LENGTH);
         let beats_dp = beat_track::beat_track(&env, rate as f32, HOP_LENGTH, bpm);
         let n_dp = beats_dp.len();

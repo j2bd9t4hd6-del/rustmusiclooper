@@ -8,50 +8,57 @@
 //!      spaced approximately one beat period apart.
 //!   4. Backtrack from the best terminal beat to recover the beat sequence.
 //!   5. Trim weak leading/trailing beats.
+//!
+//! Uses f64 internally to match librosa's numba float64 precision.
 
-const TIGHTNESS: f32 = 100.0;
-const TINY: f32 = 1e-10;
+const TIGHTNESS: f64 = 100.0;
+const TINY: f64 = 1e-10;
 
 /// Detect beats (frame indices, ascending) from an onset strength envelope
 /// and an estimated tempo.
 ///
-/// Matches `librosa.beat.beat_track(onset_envelope=env, sr=sr, hop_length=hop,
+/// Matches `librosa.beat.beat_track(onset_envelope=env, sr=22050, hop_length=hop,
 /// start_bpm=bpm)` with default `tightness=100`, `trim=True`.
-pub fn beat_track(env: &[f32], sr: f32, hop_length: usize, bpm: f32) -> Vec<usize> {
+/// PyMusicLooper doesn't pass `sr` to `beat_track`, so librosa uses default `sr=22050`.
+pub fn beat_track(env: &[f32], _sr: f32, hop_length: usize, bpm: f32) -> Vec<usize> {
+    // PyMusicLooper doesn't pass sr, so librosa uses default sr=22050
+    let sr = 22050.0f64;
     let n = env.len();
     if n < 4 || bpm <= 0.0 {
         return vec![];
     }
 
-    let frames_per_beat = (sr / hop_length as f32 * 60.0 / bpm).round() as usize;
+    let bpm_f64 = bpm as f64;
+    let frame_rate = sr / hop_length as f64;
+    let frames_per_beat = (frame_rate * 60.0 / bpm_f64).round() as usize;
     if frames_per_beat < 2 {
         return vec![];
     }
 
     // --- 1. Normalize onsets by std ---
-    let std = env_std(env);
+    let std = env_std_f64(env);
     let norm = std + TINY;
-    let env_norm: Vec<f32> = env.iter().map(|&v| v / norm).collect();
+    let env_norm: Vec<f64> = env.iter().map(|&v| v as f64 / norm).collect();
 
     // --- 2. Local score (Gaussian same-convolution) ---
-    let localscore = beat_local_score(&env_norm, frames_per_beat);
+    let localscore = beat_local_score_f64(&env_norm, frames_per_beat);
 
     // --- 3. Dynamic programming ---
-    let (backlink, cumscore) = beat_track_dp(&localscore, frames_per_beat);
+    let (backlink, cumscore) = beat_track_dp_f64(&localscore, frames_per_beat);
 
     // --- 4. Backtrack ---
-    let tail = last_beat(&cumscore);
+    let tail = last_beat_f64(&cumscore);
     let mut beats = vec![false; n];
     dp_backtrack(&backlink, tail, &mut beats);
 
     // --- 5. Trim weak leading/trailing beats ---
-    trim_beats(&localscore, &mut beats, true);
+    trim_beats_f64(&localscore, &mut beats, true);
 
     (0..n).filter(|&i| beats[i]).collect()
 }
 
 /// `librosa.beat.__normalize_onsets`: `onsets / (std + tiny)`.
-fn env_std(env: &[f32]) -> f32 {
+fn env_std_f64(env: &[f32]) -> f64 {
     let n = env.len() as f64;
     if n < 2.0 {
         return 0.0;
@@ -62,31 +69,26 @@ fn env_std(env: &[f32]) -> f32 {
         d * d
     }).sum::<f64>()
         / (n - 1.0);
-    var.sqrt() as f32
+    var.sqrt()
 }
 
 /// `librosa.beat.__beat_local_score`: Gaussian same-mode convolution.
-///
-/// The window is `exp(-0.5 * ((k - fpb) * 32 / fpb)^2)` for `k` in `0..2*fpb+1`,
-/// which is a Gaussian centered at `fpb` with `sigma = fpb / sqrt(32)`.
-fn beat_local_score(env: &[f32], frames_per_beat: usize) -> Vec<f32> {
+fn beat_local_score_f64(env: &[f64], frames_per_beat: usize) -> Vec<f64> {
     let n = env.len();
     let fpb = frames_per_beat;
     let k_len = 2 * fpb + 1;
     let center = fpb;
 
-    // Build the Gaussian window.
-    let window: Vec<f32> = (0..k_len)
+    let window: Vec<f64> = (0..k_len)
         .map(|k| {
-            let x = (k as f32 - center as f32) * 32.0 / fpb as f32;
+            let x = (k as f64 - center as f64) * 32.0 / fpb as f64;
             (-0.5 * x * x).exp()
         })
         .collect();
 
-    // Same-mode convolution.
-    let mut out = vec![0.0f32; n];
+    let mut out = vec![0.0f64; n];
     for i in 0..n {
-        let mut acc = 0.0f32;
+        let mut acc = 0.0f64;
         for (k, &w) in window.iter().enumerate() {
             let j = i as i64 + center as i64 - k as i64;
             if j < 0 || j >= n as i64 {
@@ -100,18 +102,16 @@ fn beat_local_score(env: &[f32], frames_per_beat: usize) -> Vec<f32> {
 }
 
 /// `librosa.beat.__beat_track_dp`: the core dynamic program.
-///
-/// Returns `(backlink, cumscore)`.
-fn beat_track_dp(
-    localscore: &[f32],
+fn beat_track_dp_f64(
+    localscore: &[f64],
     frames_per_beat: usize,
-) -> (Vec<i64>, Vec<f32>) {
+) -> (Vec<i64>, Vec<f64>) {
     let n = localscore.len();
-    let fpb = frames_per_beat as f32;
-    let score_thresh = 0.01 * localscore.iter().cloned().fold(0.0f32, f32::max);
+    let fpb = frames_per_beat as f64;
+    let score_thresh = 0.01 * localscore.iter().cloned().fold(0.0f64, f64::max);
 
     let mut backlink = vec![-1i64; n];
-    let mut cumscore = vec![0.0f32; n];
+    let mut cumscore = vec![0.0f64; n];
 
     backlink[0] = -1;
     cumscore[0] = localscore[0];
@@ -120,10 +120,9 @@ fn beat_track_dp(
 
     for i in 1..n {
         let score_i = localscore[i];
-        let mut best_score = f32::NEG_INFINITY;
+        let mut best_score = f64::NEG_INFINITY;
         let mut best_loc: i64 = -1;
 
-        // Search predecessors: loc in (i - fpb/2) down to (i - 2*fpb - 1)
         // Match Python's range(start, end, -1): start >= loc > end
         let start = i as i64 - (fpb / 2.0).round() as i64;
         let end = i as i64 - 2 * frames_per_beat as i64 - 1;
@@ -134,7 +133,7 @@ fn beat_track_dp(
                 break;
             }
             let dist = i as i64 - loc;
-            let penalty = (dist as f32).ln() - fpb.ln();
+            let penalty = (dist as f64).ln() - fpb.ln();
             let score = cumscore[loc as usize] - TIGHTNESS * penalty * penalty;
             if score > best_score {
                 best_score = score;
@@ -161,23 +160,18 @@ fn beat_track_dp(
 }
 
 /// `librosa.beat.__last_beat`: find the terminal beat position.
-///
-/// The tail is the last local maximum of `cumscore` that exceeds half the
-/// median of local-maximum values.
-fn last_beat(cumscore: &[f32]) -> usize {
+fn last_beat_f64(cumscore: &[f64]) -> usize {
     let n = cumscore.len();
     if n == 0 {
         return 0;
     }
 
-    // Find local maxima of cumscore.
-    let mut lmax_values: Vec<f32> = Vec::new();
+    let mut lmax_values: Vec<f64> = Vec::new();
     for i in 1..n.saturating_sub(1) {
         if cumscore[i] > cumscore[i - 1] && cumscore[i] >= cumscore[i + 1] {
             lmax_values.push(cumscore[i]);
         }
     }
-    // Handle last element.
     if n >= 2 && cumscore[n - 1] > cumscore[n - 2] {
         lmax_values.push(cumscore[n - 1]);
     }
@@ -186,7 +180,6 @@ fn last_beat(cumscore: &[f32]) -> usize {
         return n - 1;
     }
 
-    // Median of local-max values.
     let mut sorted = lmax_values.clone();
     sorted.sort_by(|a, b| a.total_cmp(b));
     let median = if sorted.len() % 2 == 1 {
@@ -196,7 +189,6 @@ fn last_beat(cumscore: &[f32]) -> usize {
     };
     let threshold = 0.5 * median;
 
-    // Find the last position that is a local max and exceeds threshold.
     let mut tail = n - 1;
     for i in (0..n).rev() {
         let is_lmax = if i == 0 {
@@ -225,7 +217,7 @@ fn dp_backtrack(backlink: &[i64], tail: usize, beats: &mut [bool]) {
 }
 
 /// `librosa.beat.__trim_beats`: remove weak leading/trailing beats.
-fn trim_beats(localscore: &[f32], beats: &mut [bool], trim: bool) {
+fn trim_beats_f64(localscore: &[f64], beats: &mut [bool], trim: bool) {
     if !trim {
         return;
     }
@@ -235,48 +227,53 @@ fn trim_beats(localscore: &[f32], beats: &mut [bool], trim: bool) {
         return;
     }
 
-    // Collect beat scores.
-    let beat_scores: Vec<f32> = (0..n).filter(|&i| beats[i]).map(|i| localscore[i]).collect();
+    let beat_scores: Vec<f64> = (0..n).filter(|&i| beats[i]).map(|i| localscore[i]).collect();
     if beat_scores.is_empty() {
         return;
     }
 
-    // Hanning window of size 5 for smoothing.
-    let w = [0.05, 0.35, 0.5, 0.35, 0.05]; // hanning(5) normalized
-    // smooth_boe = convolve(beat_scores, w, mode='same')
-    let mut smooth = vec![0.0f32; beat_scores.len()];
+    // np.hanning(5) = [0, 0.35, 0.85, 0.35, 0] (NOT normalized)
+    // But librosa uses np.convolve with this window
+    // np.hanning(5) = 0.5 - 0.5*cos(2*pi*n/4) for n=0..4
+    // = [0.0, 0.1464..., 0.5, 0.1464..., 0.0]
+    // Wait, let me compute: hanning(M) = 0.5 - 0.5*cos(2*pi*n/(M-1)) for n=0..M-1
+    // hanning(5) = [0.5-0.5*cos(0), 0.5-0.5*cos(pi/2), 0.5-0.5*cos(pi), 0.5-0.5*cos(3pi/2), 0.5-0.5*cos(2pi)]
+    // = [0, 0.5, 1.0, 0.5, 0]
+    // Actually numpy's hanning(M) = 0.5 - 0.5*cos(2*pi*n/(M-1)) for n=0..M-1
+    // hanning(5): n=0: 0.5-0.5*1=0, n=1: 0.5-0.5*0=0.5, n=2: 0.5-0.5*(-1)=1, n=3: 0.5-0.5*0=0.5, n=4: 0
+    let w = [0.0f64, 0.5, 1.0, 0.5, 0.0];
+    // smooth = convolve(beat_scores, w, mode='same')
+    // np.convolve(a, v, 'same') returns the central part of the full convolution
+    // full length = len(a) + len(w) - 1
+    // same starts at (len(w) - 1) // 2
+    let full_len = beat_scores.len() + w.len() - 1;
+    let mut full = vec![0.0f64; full_len];
     for i in 0..beat_scores.len() {
-        let mut acc = 0.0f32;
         for (k, &wk) in w.iter().enumerate() {
-            let j = i as i32 + k as i32 - 2;
-            if j >= 0 && j < beat_scores.len() as i32 {
-                acc += wk * beat_scores[j as usize];
-            }
+            full[i + k] += beat_scores[i] * wk;
         }
-        smooth[i] = acc;
     }
+    let start = (w.len() - 1) / 2;
+    let smooth: Vec<f64> = full[start..start + beat_scores.len()].to_vec();
 
-    // RMS of smoothed beat scores.
-    let rms = (smooth.iter().map(|v| v * v).sum::<f32>() / smooth.len() as f32).sqrt();
+    let rms = (smooth.iter().map(|v| v * v).sum::<f64>() / smooth.len() as f64).sqrt();
     let threshold = 0.5 * rms;
 
-    // Trim leading beats.
+    // Trim leading: while localscore[n] <= threshold, beats[n] = False
     let mut i = 0usize;
-    while i < n {
-        if beats[i] && localscore[i] > threshold {
-            break;
-        }
+    while i < n && localscore[i] <= threshold {
         beats[i] = false;
         i += 1;
     }
 
-    // Trim trailing beats.
+    // Trim trailing
     let mut i = n - 1;
     loop {
-        if beats[i] && localscore[i] > threshold {
+        if localscore[i] <= threshold {
+            beats[i] = false;
+        } else {
             break;
         }
-        beats[i] = false;
         if i == 0 {
             break;
         }

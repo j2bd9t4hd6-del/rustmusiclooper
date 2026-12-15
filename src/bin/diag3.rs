@@ -4,7 +4,6 @@ use rustmusiclooper::dsp::onset::onset_strength;
 use rustmusiclooper::dsp::stft::{power_from_stft, stft_centered};
 use rustmusiclooper::dsp::weighting::{fft_frequencies, perceptual_weighting_peak};
 use rustmusiclooper::dsp::window::hann_periodic;
-use rustmusiclooper::dsp::beat_track::beat_track;
 use rustmusiclooper::dsp::plp;
 use rustmusiclooper::dsp::tempo;
 use rustmusiclooper::analysis::{N_FFT, HOP_LENGTH, N_MELS};
@@ -26,17 +25,23 @@ fn main() {
     let mel_fb = mel_filterbank(audio.rate as f64, N_FFT, N_MELS, 0.0, 8000.0);
     let mel_spec = melspectrogram(&s_weighted, n_bins, n_frames, &mel_fb, N_MELS);
 
-    let env = onset_strength(&mel_spec, N_MELS, n_frames, N_FFT, HOP_LENGTH, true);
+    let env = onset_strength(&mel_spec, N_MELS, n_frames, N_FFT, HOP_LENGTH, false);
     let mean = env.iter().map(|&v| v as f64).sum::<f64>() / env.len() as f64;
     let std = (env.iter().map(|&v| { let d = v as f64 - mean; d * d }).sum::<f64>() / env.len() as f64).sqrt();
     let max = env.iter().cloned().fold(0.0f32, f32::max);
     println!("rust n_frames {}", n_frames);
     println!("rust onset mean {:.6} std {:.6} max {:.6}", mean, std, max);
+    let env_str: Vec<String> = env[..20.min(env.len())].iter().map(|v| format!("{:.6}", v)).collect();
+    println!("rust onset[0:20] = [{}]", env_str.join(" "));
+    let start = 190.min(env.len());
+    let end = 200.min(env.len());
+    let env_str2: Vec<String> = env[start..end].iter().map(|v| format!("{:.6}", v)).collect();
+    println!("rust onset[190:200] = [{}]", env_str2.join(" "));
 
     let bpm = tempo::estimate_tempo(&env, rate, HOP_LENGTH);
     println!("rust bpm {:.4}", bpm);
 
-    let frames_per_beat = (rate / HOP_LENGTH as f32 * 60.0 / bpm).round() as usize;
+    let frames_per_beat = (22050.0 / HOP_LENGTH as f32 * 60.0 / bpm).round() as usize;
     println!("frames_per_beat = {}", frames_per_beat);
 
     // Replicate beat_track internals
@@ -240,6 +245,18 @@ fn main() {
     println!("n_beats_plp = {}", beats_plp.len());
     println!("first 10 plp = {:?}", &beats_plp[..beats_plp.len().min(10)]);
     println!("last 5 plp = {:?}", &beats_plp[beats_plp.len().saturating_sub(5)..]);
+    // Print pulse for comparison with librosa
+    let n_print = 30.min(pulse.len());
+    let pulse_str: Vec<String> = pulse[..n_print].iter().map(|v| format!("{:.4}", v)).collect();
+    println!("pulse[0:30] = [{}]", pulse_str.join(" "));
+    let n_print2 = 30.min(pulse.len().saturating_sub(192));
+    let start2 = 192;
+    let pulse_str2: Vec<String> = pulse[start2..start2+n_print2].iter().map(|v| format!("{:.4}", v)).collect();
+    println!("pulse[192:222] = [{}]", pulse_str2.join(" "));
+    let n_print3 = 30.min(pulse.len().saturating_sub(218));
+    let start3 = 218;
+    let pulse_str3: Vec<String> = pulse[start3..start3+n_print3].iter().map(|v| format!("{:.4}", v)).collect();
+    println!("pulse[218:248] = [{}]", pulse_str3.join(" "));
     
     // Union
     let mut beats: Vec<usize> = beats_final.clone();
