@@ -12,8 +12,7 @@
 //!                  - 0.5*log10(f_sq+const2) - 0.5*log10(f_sq+const3) )
 //!     w = max(min_db, w)   # min_db = -80
 //!
-//! Note librosa evaluates in float64; we replicate with f64 for the offset,
-//! then cast to f32 when adding to the (f32) power_to_db result.
+//! Note librosa evaluates in float64; we replicate with f64 throughout.
 //! The DC bin (f=0) makes log10(f_sq) -> -inf; the offset saturates to min_db.
 
 use crate::dsp::power_db::power_to_db_ref_peak;
@@ -71,15 +70,13 @@ pub fn a_weighting(freqs: &[f64]) -> Vec<f64> {
 ///     S_weighed = librosa.perceptual_weighting(S=S_power, frequencies=...)
 /// with no `ref` argument (so `power_to_db` uses its default `ref=1.0`).
 /// `power` must be `[n_fft/2+1][n_frames]` row-major.
-pub fn perceptual_weighting_peak(power: &mut [f32], n_bins: usize, freqs: &[f64]) {
+pub fn perceptual_weighting_peak(power: &mut [f64], n_bins: usize, freqs: &[f64]) {
     let offset = a_weighting(freqs);
-    // Convert to dB with ref=1.0, then add the A-weighting offset.
-    // power is [n_bins][n_frames] (bin-major).
     power_to_db_ref_peak(power);
     let n_frames = power.len() / n_bins;
     for t in 0..n_frames {
         for f in 0..n_bins {
-            power[f * n_frames + t] += offset[f] as f32;
+            power[f * n_frames + t] += offset[f];
         }
     }
 }

@@ -18,47 +18,41 @@
 //! l-infinity normalized per frame (column): `raw[:, t] /= max(|raw[:, t]|)`.
 
 /// hz -> octaves, `log2(f / (A440/16))` with `A440 = 440 * 2**(tuning/bins_per_octave)`.
-fn hz_to_octs(f: f32, tuning: f32, bins_per_octave: f32) -> f32 {
-    let a440 = 440.0 * 2.0_f32.powf(tuning / bins_per_octave);
+fn hz_to_octs(f: f64, tuning: f64, bins_per_octave: f64) -> f64 {
+    let a440 = 440.0 * 2.0_f64.powf(tuning / bins_per_octave);
     (f / (a440 / 16.0)).log2()
 }
 
 /// Build the chroma filterbank `[n_chroma][n_fft/2+1]` (row-major).
-pub fn chroma_filterbank(sr: f64, n_fft: usize, tuning: f32, n_chroma: usize) -> Vec<f32> {
-    let n_fft = n_fft;
-    // frequencies = linspace(0, sr, n_fft, endpoint=False)[1:]
+pub fn chroma_filterbank(sr: f64, n_fft: usize, tuning: f64, n_chroma: usize) -> Vec<f64> {
     let step = sr / n_fft as f64;
-    let freqs: Vec<f32> = (1..n_fft).map(|k| (k as f64 * step) as f32).collect();
+    let freqs: Vec<f64> = (1..n_fft).map(|k| k as f64 * step).collect();
 
-    let bpo = n_chroma as f32;
-    let mut frqbins: Vec<f32> = freqs.iter().map(|&f| bpo * hz_to_octs(f, tuning, bpo)).collect();
-    // prepend frqbins[0] - 1.5*n_chroma
+    let bpo = n_chroma as f64;
+    let mut frqbins: Vec<f64> = freqs.iter().map(|&f| bpo * hz_to_octs(f, tuning, bpo)).collect();
     let first = frqbins[0] - 1.5 * bpo;
     frqbins.insert(0, first);
-    // length is now n_fft (n_fft-1 freqs + 1 prepended)
 
-    // binwidthbins = concat(max(frqbins[1:]-frqbins[:-1],1.0), [1])
-    let mut binwidth: Vec<f32> = (1..frqbins.len())
+    let mut binwidth: Vec<f64> = (1..frqbins.len())
         .map(|k| (frqbins[k] - frqbins[k - 1]).max(1.0))
         .collect();
     binwidth.push(1.0);
 
-    let half = (n_chroma as f32 / 2.0).round();
-    let nc = n_chroma as f32;
+    let half = (n_chroma as f64 / 2.0).round();
+    let nc = n_chroma as f64;
 
-    let mut wts = vec![0.0f32; n_chroma * n_fft];
+    let mut wts = vec![0.0f64; n_chroma * n_fft];
     for j in 0..n_fft {
         let bw = binwidth[j];
         for c in 0..n_chroma {
-            let d = frqbins[j] - c as f32;
+            let d = frqbins[j] - c as f64;
             let d2 = ((d + half + 10.0 * nc).rem_euclid(nc)) - half;
             wts[c * n_fft + j] = (-0.5 * (2.0 * d2 / bw).powi(2)).exp();
         }
     }
 
-    // l2 normalize each column
     for j in 0..n_fft {
-        let mut ss = 0.0f32;
+        let mut ss = 0.0f64;
         for c in 0..n_chroma {
             ss += wts[c * n_fft + j] * wts[c * n_fft + j];
         }
@@ -70,9 +64,8 @@ pub fn chroma_filterbank(sr: f64, n_fft: usize, tuning: f32, n_chroma: usize) ->
         }
     }
 
-    // apply octwidth (ctroct=5.0, octwidth=2)
-    const CTROCT: f32 = 5.0;
-    const OCTWIDTH: f32 = 2.0;
+    const CTROCT: f64 = 5.0;
+    const OCTWIDTH: f64 = 2.0;
     for j in 0..n_fft {
         let octs = frqbins[j] / bpo;
         let g = (-0.5 * (((octs - CTROCT) / OCTWIDTH).powi(2))).exp();
@@ -81,9 +74,8 @@ pub fn chroma_filterbank(sr: f64, n_fft: usize, tuning: f32, n_chroma: usize) ->
         }
     }
 
-    // base_c: roll -3*(n_chroma//12) along chroma axis
     let shift = 3 * (n_chroma / 12);
-    let mut rolled = vec![0.0f32; n_chroma * n_fft];
+    let mut rolled = vec![0.0f64; n_chroma * n_fft];
     for j in 0..n_fft {
         for c in 0..n_chroma {
             let src = (c + shift) % n_chroma;
@@ -91,9 +83,8 @@ pub fn chroma_filterbank(sr: f64, n_fft: usize, tuning: f32, n_chroma: usize) ->
         }
     }
 
-    // keep only the first n_fft/2+1 bins (drop aliasing columns)
     let keep = n_fft / 2 + 1;
-    let mut out = vec![0.0f32; n_chroma * keep];
+    let mut out = vec![0.0f64; n_chroma * keep];
     for c in 0..n_chroma {
         for j in 0..keep {
             out[c * keep + j] = rolled[c * n_fft + j];
@@ -105,29 +96,28 @@ pub fn chroma_filterbank(sr: f64, n_fft: usize, tuning: f32, n_chroma: usize) ->
 /// Compute chroma `[n_chroma][n_frames]` from a power matrix
 /// `[n_fft/2+1][n_frames]`, l-infinity normalized per frame.
 pub fn chroma_stft(
-    power: &[f32],
+    power: &[f64],
     n_bins: usize,
     n_frames: usize,
-    fb: &[f32],
+    fb: &[f64],
     n_chroma: usize,
-) -> Vec<f32> {
-    let mut raw = vec![0.0f32; n_chroma * n_frames];
+) -> Vec<f64> {
+    let mut raw = vec![0.0f64; n_chroma * n_frames];
     for t in 0..n_frames {
         for c in 0..n_chroma {
             let mut acc = 0.0f64;
             for f in 0..n_bins {
-                acc += fb[c * n_bins + f] as f64 * power[f * n_frames + t] as f64;
+                acc += fb[c * n_bins + f] * power[f * n_frames + t];
             }
-            raw[c * n_frames + t] = acc as f32;
+            raw[c * n_frames + t] = acc;
         }
     }
-    // l-inf normalize per frame (column)
     for t in 0..n_frames {
-        let mut mx = 0.0f32;
+        let mut mx = 0.0f64;
         for c in 0..n_chroma {
             mx = mx.max(raw[c * n_frames + t].abs());
         }
-        if mx > f32::EPSILON {
+        if mx > f64::EPSILON {
             for c in 0..n_chroma {
                 raw[c * n_frames + t] /= mx;
             }

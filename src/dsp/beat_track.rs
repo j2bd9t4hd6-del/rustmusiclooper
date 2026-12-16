@@ -20,7 +20,7 @@ const TINY: f64 = 1e-10;
 /// Matches `librosa.beat.beat_track(onset_envelope=env, sr=22050, hop_length=hop,
 /// start_bpm=bpm)` with default `tightness=100`, `trim=True`.
 /// PyMusicLooper doesn't pass `sr` to `beat_track`, so librosa uses default `sr=22050`.
-pub fn beat_track(env: &[f32], _sr: f32, hop_length: usize, bpm: f32) -> Vec<usize> {
+pub fn beat_track(env: &[f64], _sr: f64, hop_length: usize, bpm: f64) -> Vec<usize> {
     // PyMusicLooper doesn't pass sr, so librosa uses default sr=22050
     let sr = 22050.0f64;
     let n = env.len();
@@ -38,7 +38,7 @@ pub fn beat_track(env: &[f32], _sr: f32, hop_length: usize, bpm: f32) -> Vec<usi
     // --- 1. Normalize onsets by std ---
     let std = env_std_f64(env);
     let norm = std + TINY;
-    let env_norm: Vec<f64> = env.iter().map(|&v| v as f64 / norm).collect();
+    let env_norm: Vec<f64> = env.iter().map(|&v| v / norm).collect();
 
     // --- 2. Local score (Gaussian same-convolution) ---
     let localscore = beat_local_score_f64(&env_norm, frames_per_beat);
@@ -58,14 +58,14 @@ pub fn beat_track(env: &[f32], _sr: f32, hop_length: usize, bpm: f32) -> Vec<usi
 }
 
 /// `librosa.beat.__normalize_onsets`: `onsets / (std + tiny)`.
-fn env_std_f64(env: &[f32]) -> f64 {
+fn env_std_f64(env: &[f64]) -> f64 {
     let n = env.len() as f64;
     if n < 2.0 {
         return 0.0;
     }
-    let mean = env.iter().map(|&v| v as f64).sum::<f64>() / n;
+    let mean = env.iter().sum::<f64>() / n;
     let var = env.iter().map(|&v| {
-        let d = v as f64 - mean;
+        let d = v - mean;
         d * d
     }).sum::<f64>()
         / (n - 1.0);

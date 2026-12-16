@@ -1,11 +1,13 @@
 pub mod beat_track;
 pub mod chroma;
+pub mod ducc_fft;
 pub mod mel;
 pub mod onset;
 pub mod plp;
 pub mod power_db;
 pub mod stft;
 pub mod tempo;
+pub mod tuning;
 pub mod weighting;
 pub mod window;
 pub mod zero_cross;

@@ -19,17 +19,16 @@
 /// `aggregate` controls how the flux is aggregated over frequency bins:
 /// `true` = `np.median` (used by `beat_track` and `plp`),
 /// `false` = `np.mean` (default for `onset_strength`).
-pub fn onset_strength(mel: &[f32], n_mels: usize, n_frames: usize, n_fft: usize, hop_length: usize, aggregate_median: bool) -> Vec<f32> {
+pub fn onset_strength(mel: &[f64], n_mels: usize, n_frames: usize, n_fft: usize, hop_length: usize, aggregate_median: bool) -> Vec<f64> {
     let lag = 1;
     let pad = lag + n_fft / (2 * hop_length);
 
-    // Flux for t = lag..n_frames: max(0, S[t] - S[t-1])
-    let mut flux = vec![0.0f32; n_frames - lag];
+    let mut flux = vec![0.0f64; n_frames - lag];
     for t in 0..n_frames - lag {
         let mut vals = vec![0.0f64; n_mels];
         for m in 0..n_mels {
-            let cur = mel[m * n_frames + (t + lag)] as f64;
-            let prev = mel[m * n_frames + t] as f64;
+            let cur = mel[m * n_frames + (t + lag)];
+            let prev = mel[m * n_frames + t];
             vals[m] = (cur - prev).max(0.0);
         }
         flux[t] = if aggregate_median {
@@ -37,18 +36,17 @@ pub fn onset_strength(mel: &[f32], n_mels: usize, n_frames: usize, n_fft: usize,
             sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             let n = sorted.len();
             if n % 2 == 1 {
-                sorted[n / 2] as f32
+                sorted[n / 2]
             } else {
-                ((sorted[n / 2 - 1] + sorted[n / 2]) * 0.5) as f32
+                (sorted[n / 2 - 1] + sorted[n / 2]) * 0.5
             }
         } else {
-            (vals.iter().sum::<f64>() / n_mels as f64) as f32
+            vals.iter().sum::<f64>() / n_mels as f64
         };
     }
 
-    // Left-pad with `pad` zeros, then trim to n_frames (matching librosa).
     let total = (pad + (n_frames - lag)).min(n_frames);
-    let mut env = vec![0.0f32; total];
+    let mut env = vec![0.0f64; total];
     for t in 0..n_frames - lag {
         let idx = pad + t;
         if idx < total {
@@ -58,18 +56,18 @@ pub fn onset_strength(mel: &[f32], n_mels: usize, n_frames: usize, n_fft: usize,
     env
 }
 
-fn mean_std(v: &[f32]) -> (f32, f32) {
+fn mean_std(v: &[f64]) -> (f64, f64) {
     let n = v.len() as f64;
     if n == 0.0 {
         return (0.0, 0.0);
     }
-    let m = v.iter().map(|&x| x as f64).sum::<f64>() / n;
+    let m = v.iter().sum::<f64>() / n;
     let var = v.iter().map(|&x| {
-        let d = x as f64 - m;
+        let d = x - m;
         d * d
     }).sum::<f64>()
         / n;
-    (m as f32, var.sqrt() as f32)
+    (m, var.sqrt())
 }
 
 /// Detect beats (frame indices, ascending) from the onset envelope.
@@ -80,7 +78,7 @@ fn mean_std(v: &[f32]) -> (f32, f32) {
 ///   2. estimate the dominant beat period from onset-peak autocorrelation
 ///      (120..180 bpm band, i.e. the upper half of librosa's 60..180 range),
 ///   3. keep peaks spaced at least `0.7 * period` apart (greedy, strongest first).
-pub fn detect_beats(env: &[f32], sr: f32, hop_length: usize) -> Vec<usize> {
+pub fn detect_beats(env: &[f64], sr: f64, hop_length: usize) -> Vec<usize> {
     let n = env.len();
     if n < 4 {
         return vec![];
@@ -89,9 +87,7 @@ pub fn detect_beats(env: &[f32], sr: f32, hop_length: usize) -> Vec<usize> {
     let (med, std) = mean_std(env);
     let thresh = med + 0.5 * std;
 
-    // Candidate local maxima (greater than or equal to left, strictly greater
-    // than right, above threshold).
-    let mut peaks: Vec<(usize, f32)> = Vec::new();
+    let mut peaks: Vec<(usize, f64)> = Vec::new();
     for t in 1..n - 1 {
         if env[t] >= env[t - 1] && env[t] > env[t + 1] && env[t] >= thresh {
             peaks.push((t, env[t]));
@@ -102,15 +98,14 @@ pub fn detect_beats(env: &[f32], sr: f32, hop_length: usize) -> Vec<usize> {
         return vec![];
     }
 
-    // Dominant beat period via autocorrelation over 120..180 bpm.
-    let fps = sr / hop_length as f32;
-    let min_lag = (fps * 60.0 / 180.0).ceil() as usize; // 180 bpm
-    let max_lag = (fps * 60.0 / 120.0).floor() as usize; // 120 bpm
+    let fps = sr / hop_length as f64;
+    let min_lag = (fps * 60.0 / 180.0).ceil() as usize;
+    let max_lag = (fps * 60.0 / 120.0).floor() as usize;
     let max_lag = max_lag.min(n / 2).max(1);
 
     let mut best_lag = 0usize;
     let mut best_corr = f64::NEG_INFINITY;
-    let thr_masked: Vec<f64> = env.iter().map(|&e| if e >= thresh { e as f64 } else { 0.0 }).collect();
+    let thr_masked: Vec<f64> = env.iter().map(|&e| if e >= thresh { e } else { 0.0 }).collect();
     for lag in min_lag.max(1)..=max_lag {
         let mut corr = 0.0f64;
         for t in 0..n - lag {
@@ -126,9 +121,8 @@ pub fn detect_beats(env: &[f32], sr: f32, hop_length: usize) -> Vec<usize> {
     } else {
         1.max((fps * 60.0 / 120.0) as usize)
     };
-    let min_gap = ((period as f32) * 0.7).max(1.0) as usize;
+    let min_gap = ((period as f64) * 0.7).max(1.0) as usize;
 
-    // Greedy thinning by strength.
     let mut order: Vec<usize> = (0..peaks.len()).collect();
     order.sort_by(|&a, &b| peaks[b].1.partial_cmp(&peaks[a].1).unwrap_or(std::cmp::Ordering::Equal));
 

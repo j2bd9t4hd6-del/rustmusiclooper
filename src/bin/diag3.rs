@@ -28,7 +28,7 @@ fn main() {
     let env = onset_strength(&mel_spec, N_MELS, n_frames, N_FFT, HOP_LENGTH, false);
     let mean = env.iter().map(|&v| v as f64).sum::<f64>() / env.len() as f64;
     let std = (env.iter().map(|&v| { let d = v as f64 - mean; d * d }).sum::<f64>() / env.len() as f64).sqrt();
-    let max = env.iter().cloned().fold(0.0f32, f32::max);
+    let max = env.iter().cloned().fold(0.0f64, f64::max);
     println!("rust n_frames {}", n_frames);
     println!("rust onset mean {:.6} std {:.6} max {:.6}", mean, std, max);
     let env_str: Vec<String> = env[..20.min(env.len())].iter().map(|v| format!("{:.6}", v)).collect();
@@ -38,10 +38,10 @@ fn main() {
     let env_str2: Vec<String> = env[start..end].iter().map(|v| format!("{:.6}", v)).collect();
     println!("rust onset[190:200] = [{}]", env_str2.join(" "));
 
-    let bpm = tempo::estimate_tempo(&env, rate, HOP_LENGTH);
+    let bpm = tempo::estimate_tempo(&env, rate as f64, HOP_LENGTH);
     println!("rust bpm {:.4}", bpm);
 
-    let frames_per_beat = (22050.0 / HOP_LENGTH as f32 * 60.0 / bpm).round() as usize;
+    let frames_per_beat = (22050.0 / HOP_LENGTH as f64 * 60.0 / bpm).round() as usize;
     println!("frames_per_beat = {}", frames_per_beat);
 
     // Replicate beat_track internals
@@ -240,7 +240,7 @@ fn main() {
     println!("last 5 dp = {:?}", &beats_final[beats_final.len().saturating_sub(5)..]);
     
     // PLP
-    let pulse = plp::plp(&env, rate, HOP_LENGTH);
+    let pulse = plp::plp(&env, rate as f64, HOP_LENGTH);
     let beats_plp = plp::localmax(&pulse);
     println!("n_beats_plp = {}", beats_plp.len());
     println!("first 10 plp = {:?}", &beats_plp[..beats_plp.len().min(10)]);
@@ -266,12 +266,12 @@ fn main() {
     println!("n_beats_union = {}", beats.len());
 }
 
-fn env_std_f64(env: &[f32]) -> f64 {
+fn env_std_f64(env: &[f64]) -> f64 {
     let n = env.len() as f64;
     if n < 2.0 { return 0.0; }
-    let mean = env.iter().map(|&v| v as f64).sum::<f64>() / n;
+    let mean = env.iter().sum::<f64>() / n;
     let var = env.iter().map(|&v| {
-        let d = v as f64 - mean;
+        let d = v - mean;
         d * d
     }).sum::<f64>() / (n - 1.0);
     var.sqrt()

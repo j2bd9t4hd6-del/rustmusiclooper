@@ -14,3 +14,19 @@ pub fn hann_periodic(n: usize) -> Vec<f32> {
         })
         .collect()
 }
+
+/// Symmetric Hann window: `scipy.signal.get_window('hann', N, fftbins=False)`.
+///
+/// `w[k] = 0.5 - 0.5 * cos(2*pi*k / (N-1))`, k = 0..N-1.
+/// w[0] = w[N-1] = 0.
+/// Used by librosa's `plp` (via `get_window("hann", win_length)` with default
+/// `fftbins=False`).
+pub fn hann_symmetric(n: usize) -> Vec<f64> {
+    if n <= 1 {
+        return vec![1.0f64; n];
+    }
+    let denom = (n - 1) as f64;
+    (0..n)
+        .map(|k| 0.5 - 0.5 * (std::f64::consts::TAU * k as f64 / denom).cos())
+        .collect()
+}

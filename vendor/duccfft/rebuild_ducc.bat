@@ -1,0 +1,1 @@
+call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat" && cl /nologo /EHsc /O2 /std:c++17 /arch:AVX /DNDEBUG /MD /GS- /I"C:\Projects\Rust\rustmusiclooper\vendor\duccfft\src" /c "C:\Projects\Rust\rustmusiclooper\vendor\duccfft\ducc_fft.cc" /Fo"C:\Projects\Rust\rustmusiclooper\vendor\duccfft\build\\"

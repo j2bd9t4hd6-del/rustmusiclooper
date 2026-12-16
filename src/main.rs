@@ -40,6 +40,10 @@ struct Cli {
     /// Emit intermediate diagnostics (bpm, beat count, onset stats) on stderr.
     #[arg(long)]
     debug: bool,
+
+    /// Use f32 PLP to match librosa's float32 rounding exactly.
+    #[arg(long)]
+    compat_py: bool,
 }
 
 fn main() -> Result<()> {
@@ -54,6 +58,7 @@ fn main() -> Result<()> {
         brute_force: cli.brute_force,
         disable_pruning: cli.disable_pruning,
         debug: cli.debug,
+        compat_py: cli.compat_py,
     };
 
     let output = detect_loop_points(&cli.path, &params)?;

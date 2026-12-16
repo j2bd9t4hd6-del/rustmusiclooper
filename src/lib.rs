@@ -95,6 +95,7 @@ pub extern "C" fn rustmusiclooper_analyze(
                 brute_force: brute_force != 0,
                 disable_pruning: disable_pruning != 0,
                 debug: false,
+                compat_py: false,
             };
             detect_loop_points_from_bytes(bytes, &params)
         }
