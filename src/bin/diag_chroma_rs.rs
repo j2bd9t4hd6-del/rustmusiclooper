@@ -18,7 +18,7 @@ fn main() {
 
     use rustmusiclooper::analysis::{N_FFT, HOP_LENGTH, N_MELS, N_CHROMA};
     use rustmusiclooper::dsp::stft::{stft_centered, power_from_stft};
-    use rustmusiclooper::dsp::chroma::{chroma_filterbank, chroma_stft};
+    use rustmusiclooper::dsp::chroma::{chroma_filterbank_f32, chroma_stft_f32};
     use rustmusiclooper::dsp::weighting::{fft_frequencies, perceptual_weighting_peak};
     use rustmusiclooper::dsp::mel::{mel_filterbank, melspectrogram};
     use rustmusiclooper::dsp::window::hann_periodic;
@@ -32,8 +32,10 @@ fn main() {
     let n_frames = stft.n_frames;
     let s_power = power_from_stft(&stft);
 
-    let chroma_fb = chroma_filterbank(rate as f64, N_FFT, 0.0, N_CHROMA);
-    let chroma = chroma_stft(&s_power, n_bins, n_frames, &chroma_fb, N_CHROMA);
+    let est_tuning = rustmusiclooper::dsp::tuning::estimate_tuning(&s_power, n_bins, n_frames, rate as f64, N_FFT);
+    let chroma_fb = chroma_filterbank_f32(rate as f64, N_FFT, est_tuning, N_CHROMA);
+    let chroma_f32 = chroma_stft_f32(&s_power, n_bins, n_frames, &chroma_fb, N_CHROMA);
+    let chroma: Vec<f64> = chroma_f32.iter().map(|&v| v as f64).collect();
 
     let freqs = fft_frequencies(rate as f64, N_FFT);
     let mut s_weighted = s_power.clone();

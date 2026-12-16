@@ -3,7 +3,7 @@
 
 use crate::audio::AudioData;
 use crate::dsp::beat_track;
-use crate::dsp::chroma::{chroma_filterbank, chroma_stft};
+use crate::dsp::chroma::{chroma_filterbank_f32, chroma_stft_f32};
 use crate::dsp::mel::{mel_filterbank, melspectrogram};
 use crate::dsp::onset::onset_strength;
 use crate::dsp::plp;
@@ -75,10 +75,13 @@ pub fn find_loop_pairs(audio: &AudioData, params: &Params) -> Vec<LoopPairRespon
     let n_frames = stft.n_frames;
     let s_power = power_from_stft(&stft);
 
-    // ---- chroma (with estimated tuning, matching librosa.chroma_stft default) ----
+    // ---- chroma (f32 pipeline matching librosa.chroma_stft) ----
+    // Python: S_power(f32) × chromafb(f32) → raw(f32) → l-inf normalize → f32
+    // The f32 einsum accumulation and f32 output are critical for matching.
     let est_tuning = tuning::estimate_tuning(&s_power, n_bins, n_frames, rate as f64, N_FFT);
-    let chroma_fb = chroma_filterbank(rate as f64, N_FFT, est_tuning, N_CHROMA);
-    let chroma = chroma_stft(&s_power, n_bins, n_frames, &chroma_fb, N_CHROMA);
+    let chroma_fb = chroma_filterbank_f32(rate as f64, N_FFT, est_tuning, N_CHROMA);
+    let chroma_f32 = chroma_stft_f32(&s_power, n_bins, n_frames, &chroma_fb, N_CHROMA);
+    let chroma: Vec<f64> = chroma_f32.iter().map(|&v| v as f64).collect();
 
     // ---- perceptual-weighted power (S_weighed): ref=peak + A-weighting ----
     let freqs = fft_frequencies(rate as f64, N_FFT);

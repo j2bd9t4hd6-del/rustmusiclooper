@@ -93,6 +93,49 @@ pub fn chroma_filterbank(sr: f64, n_fft: usize, tuning: f64, n_chroma: usize) ->
     out
 }
 
+/// Build the chroma filterbank in f32, matching `librosa.filters.chroma` which
+/// builds in f64 then casts to f32 via `np.ascontiguousarray(..., dtype=np.float32)`.
+pub fn chroma_filterbank_f32(sr: f64, n_fft: usize, tuning: f64, n_chroma: usize) -> Vec<f32> {
+    let fb64 = chroma_filterbank(sr, n_fft, tuning, n_chroma);
+    fb64.iter().map(|&v| v as f32).collect()
+}
+
+/// Compute chroma in f32, matching the Python pipeline exactly:
+///   1. einsum in f32 (filterbank f32 × power f32 → raw f32)
+///   2. l-inf normalize: norm computed in f64, division result truncated to f32
+///
+/// This replicates `librosa.feature.chroma_stft` which stays f32 end-to-end.
+pub fn chroma_stft_f32(
+    power_f64: &[f64],
+    n_bins: usize,
+    n_frames: usize,
+    fb_f32: &[f32],
+    n_chroma: usize,
+) -> Vec<f32> {
+    let mut raw = vec![0.0f32; n_chroma * n_frames];
+    for t in 0..n_frames {
+        for c in 0..n_chroma {
+            let mut acc = 0.0f32;
+            for f in 0..n_bins {
+                acc += fb_f32[c * n_bins + f] * (power_f64[f * n_frames + t] as f32);
+            }
+            raw[c * n_frames + t] = acc;
+        }
+    }
+    for t in 0..n_frames {
+        let mut mx = 0.0f64;
+        for c in 0..n_chroma {
+            mx = mx.max((raw[c * n_frames + t] as f64).abs());
+        }
+        if mx > 0.0 {
+            for c in 0..n_chroma {
+                raw[c * n_frames + t] = (raw[c * n_frames + t] as f64 / mx) as f32;
+            }
+        }
+    }
+    raw
+}
+
 /// Compute chroma `[n_chroma][n_frames]` from a power matrix
 /// `[n_fft/2+1][n_frames]`, l-infinity normalized per frame.
 pub fn chroma_stft(
