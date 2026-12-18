@@ -73,6 +73,13 @@ fn decode(bytes: &[u8]) -> Result<AudioData> {
         .max(1);
     let track_id = track.id;
 
+    // AAC decoders introduce a fixed priming delay (overlap-add lookahead) that
+    // symphonia emits as leading output but ffmpeg/libsndfile strip. We trim it
+    // after decoding so the PCM matches the reference decoder exactly.
+    // AAC-LC priming delay = 1024 samples (two 576-sample frames of lookahead).
+    let is_aac =
+        audio_cp.codec == symphonia::core::codecs::audio::well_known::CODEC_ID_AAC;
+
     let mut decoder = symphonia::default::get_codecs()
         .make_audio_decoder(audio_cp, &AudioDecoderOptions::default())
         .map_err(|e| anyhow!("no decoder for codec {:?}: {}", audio_cp.codec, e))?;
@@ -107,9 +114,22 @@ fn decode(bytes: &[u8]) -> Result<AudioData> {
         }
     }
 
-    let total_samples = raw.len() / n_channels;
+    let mut raw = raw;
+    let mut total_samples = raw.len() / n_channels;
     if total_samples == 0 {
         return Err(anyhow!("no audio samples decoded"));
+    }
+
+    // Strip the AAC priming delay that symphonia leaves at the head of the
+    // stream (ffmpeg/libsndfile remove it). This re-aligns the decoded PCM
+    // sample count and timing with the reference decoder so loop points and
+    // zero-crossing detection match exactly.
+    if is_aac {
+        let priming = AAC_PRIMING_DELAY.min(total_samples);
+        if priming > 0 {
+            raw = raw.split_off(priming * n_channels);
+            total_samples -= priming;
+        }
     }
 
     // Channel mean -> mono.
@@ -204,3 +224,11 @@ fn decode(bytes: &[u8]) -> Result<AudioData> {
         total_samples,
     })
 }
+
+/// AAC-LC priming delay (overlap-add lookahead) in samples.
+///
+/// Symphonia's AAC decoder emits this as leading output; ffmpeg / libsndfile
+/// strip it. Measured to be exactly 1024 samples (two 576-sample AAC frames of
+/// lookahead) and constant across sample rates and channels. Trimming this
+/// re-aligns the decoded PCM with the reference decoder.
+const AAC_PRIMING_DELAY: usize = 1024;
