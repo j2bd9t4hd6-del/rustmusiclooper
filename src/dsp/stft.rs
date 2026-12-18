@@ -72,6 +72,60 @@ pub fn power_from_stft(stft: &StftOutput) -> Vec<f64> {
     power
 }
 
+/// f32 STFT matching `librosa.stft` which uses complex64 (scipy/numpy f32 FFT).
+pub struct StftOutputF32 {
+    pub n_fft: usize,
+    pub hop_length: usize,
+    /// `[n_fft/2 + 1][n_frames]`
+    pub data: Vec<Complex<f32>>,
+    pub n_frames: usize,
+}
+
+pub fn stft_centered_f32(y: &[f32], n_fft: usize, hop_length: usize, window: &[f32]) -> StftOutputF32 {
+    debug_assert_eq!(window.len(), n_fft);
+    let n = y.len();
+    let n_bins = n_fft / 2 + 1;
+    let n_frames = n / hop_length + 1;
+
+    let mut spectrum = vec![Complex::new(0.0f32, 0.0f32); n_bins * n_frames];
+
+    let pad = n_fft / 2;
+    for t in 0..n_frames {
+        let mut frame_buf: Vec<Complex<f32>> = vec![Complex::new(0.0f32, 0.0f32); n_fft];
+        for i in 0..n_fft {
+            let padded_idx = t * hop_length + i;
+            let sample = if padded_idx >= pad && padded_idx < pad + n {
+                y[padded_idx - pad] * window[i]
+            } else {
+                0.0
+            };
+            frame_buf[i] = Complex::new(sample, 0.0);
+        }
+
+        ducc_fft::c2c_f32(&mut frame_buf, n_fft, true, 1.0).unwrap();
+
+        for f in 0..n_bins {
+            spectrum[f * n_frames + t] = frame_buf[f];
+        }
+    }
+
+    StftOutputF32 {
+        n_fft,
+        hop_length,
+        data: spectrum,
+        n_frames,
+    }
+}
+
+/// f32 power spectrogram `|S|^2` matching Python's `np.abs(S)**2` (float32).
+pub fn power_from_stft_f32(stft: &StftOutputF32) -> Vec<f32> {
+    let mut power = vec![0.0f32; stft.data.len()];
+    for (i, c) in stft.data.iter().enumerate() {
+        power[i] = c.re * c.re + c.im * c.im;
+    }
+    power
+}
+
 /// Inverse STFT (Griffin-Lim reconstruction), matching
 /// `librosa.core.istft(stft_matrix, hop_length, n_fft, window='hann',
 /// center=True, length=None)`.

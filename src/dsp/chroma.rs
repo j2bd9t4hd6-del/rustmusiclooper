@@ -100,7 +100,7 @@ pub fn chroma_filterbank_f32(sr: f64, n_fft: usize, tuning: f64, n_chroma: usize
     fb64.iter().map(|&v| v as f32).collect()
 }
 
-/// Compute chroma in f32, matching the Python pipeline exactly:
+/// Compute chroma in f32 from f32 power, matching the Python pipeline exactly:
 ///   1. einsum in f32 (filterbank f32 × power f32 → raw f32)
 ///   2. l-inf normalize: norm computed in f64, division result truncated to f32
 ///
@@ -112,12 +112,24 @@ pub fn chroma_stft_f32(
     fb_f32: &[f32],
     n_chroma: usize,
 ) -> Vec<f32> {
+    let power_f32: Vec<f32> = power_f64.iter().map(|&v| v as f32).collect();
+    chroma_stft_f32_from_f32(&power_f32, n_bins, n_frames, fb_f32, n_chroma)
+}
+
+/// Compute chroma in f32 directly from f32 power (no f64 intermediate).
+pub fn chroma_stft_f32_from_f32(
+    power_f32: &[f32],
+    n_bins: usize,
+    n_frames: usize,
+    fb_f32: &[f32],
+    n_chroma: usize,
+) -> Vec<f32> {
     let mut raw = vec![0.0f32; n_chroma * n_frames];
     for t in 0..n_frames {
         for c in 0..n_chroma {
             let mut acc = 0.0f32;
             for f in 0..n_bins {
-                acc += fb_f32[c * n_bins + f] * (power_f64[f * n_frames + t] as f32);
+                acc += fb_f32[c * n_bins + f] * power_f32[f * n_frames + t];
             }
             raw[c * n_frames + t] = acc;
         }

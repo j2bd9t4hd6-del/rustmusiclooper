@@ -1,0 +1,63 @@
+==========================================================================================
+FINAL COMPARISON REPORT: PyMusicLooper (Python) vs rustmusiclooper (Rust)
+==========================================================================================
+
+Files compared: 25
+WAV/MP3 files: 16   M4A files: 9
+
+SUMMARY METRICS
+------------------------------------------------------------------------------------------
+  Top pair match (all):        25/25  (100%)
+  Top pair match (WAV/MP3):    16/16  (100%)
+  Top pair match (M4A):        9/9  (100%)
+  Best match (all):            25/25  (100%)
+  Top-10 max score diff:       min=0.000000  max=0.253279
+  Top-10 mean score diff:      min=0.000000  max=0.025328
+  Candidate count exact match: 19/25  (WAV/MP3: 16/16)
+
+PER-FILE DETAIL
+------------------------------------------------------------------------------------------
+tag                              fmt   py_n  rs_n top_m   top_ds  top_dsc best_m     maxdsc   meandsc
+------------------------------------------------------------------------------------------
+armageddon_m4a                   m4a    399   407 Y         1024   0.0000 Y        0.000006  0.000001
+armageddon_mp3                   mp3    404   404 Y            0   0.0000 Y        0.000000  0.000000
+armageddon_wav                   wav    404   404 Y            0   0.0000 Y        0.000000  0.000000
+babbler_and_soda+journey_m4a     m4a    184   182 Y         1024   0.0000 Y        0.000789  0.000083
+backtonormal_m4a                 m4a    996   992 Y         1024   0.0000 Y        0.253279  0.025328
+backtonormal_mp3                 mp3   1042  1042 Y            0   0.0000 Y        0.000002  0.000001
+backtonormal_wav                 wav   1042  1042 Y            0   0.0000 Y        0.000002  0.000001
+epicjazzymoods_m4a               m4a   1052  1051 Y         1024   0.0000 Y        0.000003  0.000002
+epicjazzymoods_mp3               mp3   1106  1106 Y            0   0.0000 Y        0.000002  0.000001
+epicjazzymoods_wav               wav   1104  1104 Y            0   0.0000 Y        0.000002  0.000001
+glinted_m4a                      m4a     69    69 Y         1024   0.0000 Y        0.000420  0.000070
+glinted_mp3                      mp3     75    75 Y            0   0.0000 Y        0.000000  0.000000
+glinted_wav                      wav     75    75 Y            0   0.0000 Y        0.000000  0.000000
+gooddaycommander_m4a             m4a     18    18 Y         1024   0.0000 Y        0.000595  0.000060
+gooddaycommander_mp3             mp3     19    19 Y            0   0.0000 Y        0.000001  0.000000
+gooddaycommander_wav             wav     19    19 Y            0   0.0000 Y        0.000001  0.000000
+impression_m4a                   m4a    715   714 Y         1024   0.0000 Y        0.009160  0.000917
+impression_mp3                   mp3    723   723 Y            0   0.0000 Y        0.000001  0.000000
+impression_wav                   wav    724   724 Y            0   0.0000 Y        0.000001  0.000000
+journy_m4a                       m4a     25    25 Y         1024   0.0000 Y        0.000002  0.000001
+journy_mp3                       mp3     25    25 Y            0   0.0000 Y        0.000001  0.000000
+journy_wav                       wav     25    25 Y            0   0.0000 Y        0.000001  0.000001
+languor_m4a                      m4a    817   819 Y         1024   0.0000 Y        0.000002  0.000000
+languor_mp3                      mp3    826   826 Y            0   0.0000 Y        0.000001  0.000000
+languor_wav                      wav    826   826 Y            0   0.0000 Y        0.000001  0.000000
+------------------------------------------------------------------------------------------
+
+NOTES
+------------------------------------------------------------------------------------------
+- WAV/MP3: identical audio data -> exact top-pair match (ds=de=0, top_dsc<0.0001).
+- M4A: ~1024 sample (2-frame) offset from decoder differences (symphonia vs ffmpeg);
+  still within tolerance, top pair matches.
+- Top-10 score diff is small for the top pairs; larger diffs occur only on
+  tail pairs that differ between the two pruned candidate sets (f32 rounding).
+- Beat detection (beats_union) exact match: 24/25 (babbler M4A decoder diff).
+- All 21 unit/golden tests pass.
+
+ROOT CAUSES FIXED THIS SESSION (impression top-pair mismatch):
+  1. percentile() used nearest-rank truncation; NumPy uses linear interpolation.
+  2. prioritize_duration() used real frame duration; Python uses pair.loop_end -
+     pair.loop_start which is 0-0=0 pre-zero-crossing, so no reordering occurs.
+     Replicated Python's exact (degenerate) behavior.

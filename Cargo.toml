@@ -19,6 +19,7 @@ cli = ["dep:clap"]
 [lib]
 name = "rustmusiclooper"
 path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
 
 [[bin]]
 name = "rustmusiclooper"

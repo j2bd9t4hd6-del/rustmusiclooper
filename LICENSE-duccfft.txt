@@ -1,0 +1,87 @@
+duccfft (FFT backend)
+=====================
+
+This project bundles a portion of the ducc FFT library
+(https://ducc.mpi-aic.de/) as the FFT backend, compiled from C++ and linked
+into the Rust binary via FFI.
+
+License selection
+-----------------
+duccfft is dual-licensed under "BSD-3-Clause OR GPL-2.0-or-later".
+This project selects and uses the **BSD-3-Clause** license for all duccfft
+source files it compiles and redistributes. This selection is permitted by
+the dual-license terms present in each file header
+(`SPDX-License-Identifier: BSD-3-Clause OR GPL-2.0-or-later`).
+
+Source files used (FFT dependency tree)
+---------------------------------------
+The following duccfft source and header files are compiled/linked:
+
+  vendor/duccfft/ducc_fft.cc                       (project FFI wrapper)
+  vendor/duccfft/src/ducc0/fft/fft_inst1.cc
+  vendor/duccfft/src/ducc0/fft/fft_inst2.cc
+  vendor/duccfft/src/ducc0/fft/fft_inst_inc.h
+  vendor/duccfft/src/ducc0/fft/fftnd_impl.h
+  vendor/duccfft/src/ducc0/fft/fft1d_impl.h
+  vendor/duccfft/src/ducc0/fft/fft.h
+  vendor/duccfft/src/ducc0/infra/mav.cc
+  vendor/duccfft/src/ducc0/infra/mav.h
+  vendor/duccfft/src/ducc0/infra/threading.cc
+  vendor/duccfft/src/ducc0/infra/threading.h
+  vendor/duccfft/src/ducc0/infra/string_utils.cc
+  vendor/duccfft/src/ducc0/infra/string_utils.h
+  vendor/duccfft/src/ducc0/infra/simd.h
+  vendor/duccfft/src/ducc0/infra/aligned_array.h
+  vendor/duccfft/src/ducc0/infra/error_handling.h
+  vendor/duccfft/src/ducc0/infra/useful_macros.h
+  vendor/duccfft/src/ducc0/infra/misc_utils.h
+  vendor/duccfft/src/ducc0/math/cmplx.h
+  vendor/duccfft/src/ducc0/math/unity_roots.h
+
+Note: fft_inst1.cc and fft_inst2.cc are minimal translation units that only
+#include the dual-licensed headers above; they contain no independent code.
+No GPL-only files are included in this dependency tree.
+
+Version / provenance
+--------------------
+Version: duccfft 0.41.x series (uses the fmav_info shape/stride API
+introduced in 0.41). The vendored copy is a source snapshot of the duccfft
+master branch (copyright headers extend through 2023-2026).
+Upstream: https://github.com/ducc/ducc  (library home: https://ducc.mpi-aic.de/)
+
+Copyright
+---------
+Copyright (C) 2010-2023 Max-Planck-Society
+Copyright (C) 2019-2026 Peter Bell, Max-Planck-Society
+For the odd-sized DCT-IV transforms:
+Copyright (C) 2003, 2007-14 Matteo Frigo
+Copyright (C) 2003, 2007-14 Massachusetts Institute of Technology
+Authors: Martin Reinecke, Peter Bell
+
+License text (BSD-3-Clause, as selected)
+----------------------------------------
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice,
+  this list of conditions and the following disclaimer.
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from this
+  software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.

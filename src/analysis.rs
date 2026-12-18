@@ -3,11 +3,11 @@
 
 use crate::audio::AudioData;
 use crate::dsp::beat_track;
-use crate::dsp::chroma::{chroma_filterbank_f32, chroma_stft_f32};
+use crate::dsp::chroma::{chroma_filterbank_f32, chroma_stft_f32_from_f32};
 use crate::dsp::mel::{mel_filterbank, melspectrogram};
 use crate::dsp::onset::onset_strength;
 use crate::dsp::plp;
-use crate::dsp::stft::{power_from_stft, stft_centered};
+use crate::dsp::stft::{power_from_stft, stft_centered, stft_centered_f32, power_from_stft_f32};
 use crate::dsp::tempo;
 use crate::dsp::power_db::power_to_db_ref_median;
 use crate::dsp::tuning;
@@ -24,7 +24,6 @@ pub const N_CHROMA: usize = 12;
 const ACCEPTABLE_NOTE_DEVIATION: f64 = 0.0875;
 const ACCEPTABLE_LOUDNESS_DIFFERENCE: f64 = 0.5;
 const NUM_TEST_BEATS: usize = 12;
-const TUNING: f64 = 0.0;
 
 #[derive(Debug, Clone)]
 pub struct CandidatePair {
@@ -76,11 +75,15 @@ pub fn find_loop_pairs(audio: &AudioData, params: &Params) -> Vec<LoopPairRespon
     let s_power = power_from_stft(&stft);
 
     // ---- chroma (f32 pipeline matching librosa.chroma_stft) ----
-    // Python: S_power(f32) × chromafb(f32) → raw(f32) → l-inf normalize → f32
-    // The f32 einsum accumulation and f32 output are critical for matching.
-    let est_tuning = tuning::estimate_tuning(&s_power, n_bins, n_frames, rate as f64, N_FFT);
-    let chroma_fb = chroma_filterbank_f32(rate as f64, N_FFT, est_tuning, N_CHROMA);
-    let chroma_f32 = chroma_stft_f32(&s_power, n_bins, n_frames, &chroma_fb, N_CHROMA);
+    // Python: librosa.feature.chroma_stft(S=S_power)  Esr defaults to 22050!
+    // This affects both estimate_tuning and filters.chroma.
+    // We must use f32 STFT to match Python's complex64 FFT.
+    let stft_f32 = stft_centered_f32(&audio.audio, N_FFT, HOP_LENGTH, &window);
+    let s_power_f32 = power_from_stft_f32(&stft_f32);
+    let s_power_f64_fb: Vec<f64> = s_power_f32.iter().map(|&v| v as f64).collect();
+    let est_tuning = tuning::estimate_tuning(&s_power_f64_fb, n_bins, n_frames, 22050.0, N_FFT);
+    let chroma_fb = chroma_filterbank_f32(22050.0, N_FFT, est_tuning, N_CHROMA);
+    let chroma_f32 = chroma_stft_f32_from_f32(&s_power_f32, n_bins, n_frames, &chroma_fb, N_CHROMA);
     let chroma: Vec<f64> = chroma_f32.iter().map(|&v| v as f64).collect();
 
     // ---- perceptual-weighted power (S_weighed): ref=peak + A-weighting ----
@@ -227,10 +230,11 @@ pub fn find_loop_pairs(audio: &AudioData, params: &Params) -> Vec<LoopPairRespon
         candidates
     };
 
+    let weights_f32: Vec<f32> = weights.iter().map(|&v| v as f32).collect();
     let mut scored: Vec<CandidatePair> = candidates
         .iter()
         .map(|c| {
-            let score = calculate_loop_score(c.start_frame, c.end_frame, &chroma, n_frames, test_offset, &weights);
+            let score = calculate_loop_score_f32(c.start_frame, c.end_frame, &chroma_f32, n_frames, test_offset, &weights_f32) as f64;
             CandidatePair {
                 start_frame: c.start_frame,
                 end_frame: c.end_frame,
@@ -244,7 +248,7 @@ pub fn find_loop_pairs(audio: &AudioData, params: &Params) -> Vec<LoopPairRespon
     scored.sort_by(|a, b| b.score.total_cmp(&a.score));
 
     if scored.len() > 1 {
-        prioritize_duration(&mut scored);
+        prioritize_duration(&mut scored, params.debug);
     }
 
     // ---- zero crossing + seconds ----
@@ -353,17 +357,17 @@ fn find_candidate_pairs(
 }
 
 // ---------------------------------------------------------------------------
-// scoring
+// scoring (f32, matching Python's float32 pipeline)
 // ---------------------------------------------------------------------------
 
-fn calculate_subseq_beat_similarity(
+fn calculate_subseq_beat_similarity_f32(
     b1_start: usize,
     b2_start: usize,
-    chroma: &[f64],
+    chroma: &[f32],
     n_frames: usize,
     test_end_offset: i64,
-    weights: &[f64],
-) -> f64 {
+    weights: &[f32],
+) -> f32 {
     let test_length = test_end_offset.unsigned_abs() as usize;
 
     let (s1, e1, s2, _e2, max_offset) = if test_end_offset < 0 {
@@ -385,11 +389,11 @@ fn calculate_subseq_beat_similarity(
         return 0.0;
     }
 
-    let mut sims = vec![0.0f64; len];
+    let mut sims = vec![0.0f32; len];
     for k in 0..len {
-        let mut d = 0.0f64;
-        let mut a = 0.0f64;
-        let mut b = 0.0f64;
+        let mut d = 0.0f32;
+        let mut a = 0.0f32;
+        let mut b = 0.0f32;
         for c in 0..N_CHROMA {
             let x = chroma[c * n_frames + s1 + k];
             let y = chroma[c * n_frames + s2 + k];
@@ -397,22 +401,22 @@ fn calculate_subseq_beat_similarity(
             a += x * x;
             b += y * y;
         }
-        sims[k] = d / (a.sqrt() * b.sqrt()).max(1e-10);
+        sims[k] = d / (a.sqrt() * b.sqrt()).max(1e-10f32);
     }
 
     if max_offset < test_length {
-        let mut padded = vec![0.0f64; test_length];
+        let mut padded = vec![0.0f32; test_length];
         padded[..max_offset].copy_from_slice(&sims);
-        weighted_average(&padded, weights)
+        weighted_average_f32(&padded, weights)
     } else {
-        weighted_average(&sims, weights)
+        weighted_average_f32(&sims, weights)
     }
 }
 
-fn weighted_average(values: &[f64], weights: &[f64]) -> f64 {
+fn weighted_average_f32(values: &[f32], weights: &[f32]) -> f32 {
     let n = values.len().min(weights.len());
-    let mut num = 0.0f64;
-    let mut den = 0.0f64;
+    let mut num = 0.0f32;
+    let mut den = 0.0f32;
     for i in 0..n {
         num += values[i] * weights[i];
         den += weights[i];
@@ -424,16 +428,17 @@ fn weighted_average(values: &[f64], weights: &[f64]) -> f64 {
     }
 }
 
-fn calculate_loop_score(
+fn calculate_loop_score_f32(
     b1: usize,
     b2: usize,
-    chroma: &[f64],
+    chroma: &[f32],
     n_frames: usize,
     test_duration: usize,
-    weights: &[f64],
-) -> f64 {
-    let lookahead = calculate_subseq_beat_similarity(b1, b2, chroma, n_frames, test_duration as i64, weights);
-    let lookbehind = calculate_subseq_beat_similarity(b1, b2, chroma, n_frames, -(test_duration as i64), &weights.iter().rev().cloned().collect::<Vec<_>>());
+    weights: &[f32],
+) -> f32 {
+    let lookahead = calculate_subseq_beat_similarity_f32(b1, b2, chroma, n_frames, test_duration as i64, weights);
+    let rev_weights: Vec<f32> = weights.iter().rev().cloned().collect();
+    let lookbehind = calculate_subseq_beat_similarity_f32(b1, b2, chroma, n_frames, -(test_duration as i64), &rev_weights);
     lookahead.max(lookbehind)
 }
 
@@ -441,7 +446,8 @@ fn calculate_loop_score(
 // pruning & prioritization
 // ---------------------------------------------------------------------------
 
-fn percentile(sorted: &mut [f64], p: f64) -> f64 {
+/// np.percentile (linear interpolation, NumPy default method='linear')
+fn percentile(sorted: &[f64], p: f64) -> f64 {
     let n = sorted.len();
     if n == 0 {
         return 0.0;
@@ -449,8 +455,11 @@ fn percentile(sorted: &mut [f64], p: f64) -> f64 {
     if n == 1 {
         return sorted[0];
     }
-    let idx = (p / 100.0 * (n as f64 - 1.0)) as usize;
-    sorted[idx.min(n - 1)]
+    let idx = p / 100.0 * (n as f64 - 1.0);
+    let lo = idx.floor() as usize;
+    let hi = (lo + 1).min(n - 1);
+    let frac = idx - lo as f64;
+    sorted[lo] + frac * (sorted[hi] - sorted[lo])
 }
 
 fn prune_candidates(pairs: &[CandidatePair]) -> Vec<CandidatePair> {
@@ -468,7 +477,7 @@ fn prune_candidates(pairs: &[CandidatePair]) -> Vec<CandidatePair> {
     let mut db_sorted = db_pos.clone();
     db_sorted.sort_by(|a, b| a.total_cmp(b));
     let db_threshold = if db_sorted.len() > 3 {
-        percentile(&mut db_sorted, KEEP_TOP_LOUDNESS)
+        percentile(&db_sorted, KEEP_TOP_LOUDNESS)
     } else {
         db.iter().cloned().fold(f64::MIN, f64::max)
     };
@@ -476,7 +485,7 @@ fn prune_candidates(pairs: &[CandidatePair]) -> Vec<CandidatePair> {
     let mut nd_sorted = nd_pos.clone();
     nd_sorted.sort_by(|a, b| a.total_cmp(b));
     let note_threshold = if nd_sorted.len() > 3 {
-        percentile(&mut nd_sorted, KEEP_TOP_NOTES)
+        percentile(&nd_sorted, KEEP_TOP_NOTES)
     } else {
         nd.iter().cloned().fold(f64::MIN, f64::max)
     };
@@ -489,32 +498,44 @@ fn prune_candidates(pairs: &[CandidatePair]) -> Vec<CandidatePair> {
         .collect()
 }
 
-fn prioritize_duration(list: &mut Vec<CandidatePair>) {
+fn prioritize_duration(list: &mut Vec<CandidatePair>, params_debug: bool) {
     if list.len() < 2 {
         return;
     }
     let db = list.iter().map(|p| p.loudness_difference).collect::<Vec<_>>();
     let mut db_sorted = db.clone();
     db_sorted.sort_by(|a, b| a.total_cmp(b));
-    let db_threshold = percentile(&mut db_sorted, 50.0);
+    let db_threshold = percentile(&db_sorted, 50.0);
 
     let scores = list.iter().map(|p| p.score).collect::<Vec<_>>();
     let mut sc_sorted = scores.clone();
     sc_sorted.sort_by(|a, b| a.total_cmp(b));
-    let mut score_threshold = percentile(&mut sc_sorted, 90.0);
+    let mut score_threshold = percentile(&sc_sorted, 90.0);
     score_threshold = score_threshold.max(list[0].score - 1e-4);
 
+    // NOTE: Python's `_prioritize_duration` computes duration as
+    // `pair.loop_end - pair.loop_start`, but at this stage of the pipeline
+    // `loop_start`/`loop_end` are still 0 (they are set to exact sample
+    // positions only *after* this call). So every duration is `0 - 0 = 0`,
+    // `duration > duration_max` (0 > 0) is never true, `duration_argmax`
+    // stays 0 and no reordering happens. We replicate that exact behavior.
     let mut duration_max = 0usize;
     let mut duration_argmax = 0usize;
-    for (idx, pair) in list.iter().enumerate() {
-        if pair.score < score_threshold {
+    for (idx, _pair) in list.iter().enumerate() {
+        if _pair.score < score_threshold {
             break;
         }
-        let duration = pair.end_frame - pair.start_frame;
-        if duration > duration_max && pair.loudness_difference <= db_threshold {
+        let duration: usize = 0; // pair.loop_end - pair.loop_start (both 0 pre-zero-crossing)
+        if duration > duration_max && _pair.loudness_difference <= db_threshold {
             duration_max = duration;
             duration_argmax = idx;
         }
+    }
+    if params_debug {
+        eprintln!(
+            "debug: prioritize_duration: n={} db_threshold(median)={:.8} score_threshold={:.12} top_score={:.12} argmax={}",
+            list.len(), db_threshold, score_threshold, list[0].score, duration_argmax
+        );
     }
     if duration_argmax > 0 {
         let item = list.remove(duration_argmax);
@@ -533,7 +554,7 @@ fn geomspace(num: usize, start: usize, stop: usize) -> Vec<f64> {
     let start_f = start as f64;
     let stop_f = stop as f64;
     let ratio = if start_f > 0.0 && stop_f > 0.0 {
-        (stop_f / start_f).log(1.0 / (num - 1) as f64)
+        (stop_f / start_f).powf(1.0 / (num - 1) as f64)
     } else {
         1.0
     };
