@@ -27,11 +27,11 @@ const NUM_TEST_BEATS: usize = 12;
 
 #[derive(Debug, Clone)]
 pub struct CandidatePair {
-    start_frame: usize,
-    end_frame: usize,
-    note_distance: f64,
-    loudness_difference: f64,
-    score: f64,
+    pub start_frame: usize,
+    pub end_frame: usize,
+    pub note_distance: f64,
+    pub loudness_difference: f64,
+    pub score: f64,
 }
 
 pub struct Params {
@@ -283,7 +283,7 @@ fn norm12(v: &[f64]) -> f64 {
     (v.iter().map(|x| x * x).sum::<f64>()).sqrt()
 }
 
-fn find_candidate_pairs(
+pub fn find_candidate_pairs(
     chroma: &[f64],
     power_db: &[f64],
     n_frames: usize,
