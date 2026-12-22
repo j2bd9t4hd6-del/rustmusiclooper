@@ -1,0 +1,17 @@
+﻿Bench: C:\Projects\Rust\rustmusiclooper_testaudiofile\test_audio_armageddon.wav
+Iterations: 5 (first is warmup)
+stage           median_ms
+--------------------------
+n_frames=14385 n_beats=1780 n_cand_in=404 n_cand_out=295
+stft               1280.8
+weight              178.8
+mel                5270.5
+chroma              787.0
+powerdb             719.9
+onset                 3.8
+beat                833.4
+candidates           13.2
+scoring               1.0
+--------------------------
+TOTAL              9088.3
+

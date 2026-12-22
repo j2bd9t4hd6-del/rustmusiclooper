@@ -1,0 +1,17 @@
+﻿Bench: C:\Projects\Rust\rustmusiclooper_testaudiofile\test_audio_backtonormal.m4a
+Iterations: 5 (first is warmup)
+stage           median_ms
+--------------------------
+n_frames=8770 n_beats=692 n_cand_in=996 n_cand_out=637
+stft                782.3
+weight              104.8
+mel                2287.7
+chroma              526.8
+powerdb             389.9
+onset                 2.4
+beat                499.4
+candidates           14.8
+scoring               1.9
+--------------------------
+TOTAL              4610.1
+

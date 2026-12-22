@@ -30,15 +30,18 @@ pub fn stft_centered(y: &[f32], n_fft: usize, hop_length: usize, window: &[f32])
 
     let mut spectrum = vec![rustfft::num_complex::Complex::new(0.0f64, 0.0f64); n_bins * n_frames];
 
+    // Reuse a single frame buffer across frames (avoids per-frame allocation).
+    let mut frame_buf = vec![rustfft::num_complex::Complex::new(0.0f64, 0.0f64); n_fft];
+
     let pad = n_fft / 2;
+    let pad_n = pad + n;
     for t in 0..n_frames {
-        let mut frame_buf: Vec<rustfft::num_complex::Complex<f64>> = vec![
-            rustfft::num_complex::Complex::new(0.0f64, 0.0f64);
-            n_fft
-        ];
+        let base = t * hop_length;
+        // Fill the windowed frame (imag part stays 0 from the previous frame's
+        // reset below, but we set it explicitly here for clarity/correctness).
         for i in 0..n_fft {
-            let padded_idx = t * hop_length + i;
-            let sample = if padded_idx >= pad && padded_idx < pad + n {
+            let padded_idx = base + i;
+            let sample = if padded_idx >= pad && padded_idx < pad_n {
                 y[padded_idx - pad] as f64
             } else {
                 0.0
@@ -89,12 +92,16 @@ pub fn stft_centered_f32(y: &[f32], n_fft: usize, hop_length: usize, window: &[f
 
     let mut spectrum = vec![Complex::new(0.0f32, 0.0f32); n_bins * n_frames];
 
+    // Reuse a single frame buffer across frames (avoids per-frame allocation).
+    let mut frame_buf = vec![Complex::new(0.0f32, 0.0f32); n_fft];
+
     let pad = n_fft / 2;
+    let pad_n = pad + n;
     for t in 0..n_frames {
-        let mut frame_buf: Vec<Complex<f32>> = vec![Complex::new(0.0f32, 0.0f32); n_fft];
+        let base = t * hop_length;
         for i in 0..n_fft {
-            let padded_idx = t * hop_length + i;
-            let sample = if padded_idx >= pad && padded_idx < pad + n {
+            let padded_idx = base + i;
+            let sample = if padded_idx >= pad && padded_idx < pad_n {
                 y[padded_idx - pad] * window[i]
             } else {
                 0.0

@@ -28,7 +28,7 @@ stdout にループ候補のJSON配列（スコア降順）が出力され、std
 | ドキュメント | 内容 |
 |---|---|
 | [CLI操作ガイド](docs/CLI_GUIDE.md) | CLIの使い方（ビルド・解析・オプション・開発・トラブルシューティング） |
-| [性能比較レポート](docs/PERFORMANCE_COMPARISON.md) | Python版PyMusicLooperとの速度比較（25音源） |
+| [性能比較レポート](docs/PERFORMANCE_COMPARISON.md) | Python版との速度比較・Mel/STFT最適化結果（25音源、2.06x高速化） |
 | [Mobile Flutter Integration Design](docs/MOBILE_INTEGRATION.md) | Flutter / iOS / Android 連携設計 |
 
 - **CLIを利用する**: [`docs/CLI_GUIDE.md`](docs/CLI_GUIDE.md) を参照してください。

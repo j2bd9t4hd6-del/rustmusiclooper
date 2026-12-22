@@ -78,6 +78,14 @@ fn mel_to_hz(m: f64) -> f64 {
 /// Map a power matrix `[n_fft/2+1][n_frames]` through the mel filterbank,
 /// producing `[n_mels][n_frames]` (row-major). Mirrors
 /// `np.einsum('...ft,mf->...mt', S, mel_basis)`.
+///
+/// Optimized: the loop is re-ordered to `f` (outer) → `t` (inner) so each power
+/// row is read contiguously (column-major layout) and each output row is
+/// written contiguously. For each `(f, m)` the update `out[m,t] += w * power[f,t]`
+/// is a vectorizable multiply-add over `t`, which the compiler auto-vectorizes.
+/// The arithmetic is the same f64 multiply-add per (m, f, t) term; only the
+/// reduction order over `f` differs from the original (t-outer) loop, so
+/// results are identical up to floating-point rounding.
 pub fn melspectrogram(
     power: &[f64],
     n_bins: usize,
@@ -86,13 +94,18 @@ pub fn melspectrogram(
     n_mels: usize,
 ) -> Vec<f64> {
     let mut out = vec![0.0f64; n_mels * n_frames];
-    for m in 0..n_mels {
-        for t in 0..n_frames {
-            let mut acc = 0.0f64;
-            for f in 0..n_bins {
-                acc += melfb[m * n_bins + f] * power[f * n_frames + t];
+
+    for f in 0..n_bins {
+        let power_row = &power[f * n_frames..(f + 1) * n_frames];
+        for m in 0..n_mels {
+            let w = melfb[m * n_bins + f];
+            if w == 0.0 {
+                continue;
             }
-            out[m * n_frames + t] = acc;
+            let out_row = &mut out[m * n_frames..(m + 1) * n_frames];
+            for (o, &p) in out_row.iter_mut().zip(power_row.iter()) {
+                *o += w * p;
+            }
         }
     }
     out

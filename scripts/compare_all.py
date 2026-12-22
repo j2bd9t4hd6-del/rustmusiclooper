@@ -1,96 +1,57 @@
-#!/usr/bin/env python3
-"""Compare Python and Rust PLP results for all test audio files."""
-import os
-import numpy as np
+"""Compare all benchmark variants: pre-opt, mel-opt, mel+stft-opt, and Python."""
+import json
+import statistics
 
-OUT = r"C:\Projects\Rust\rustmusiclooper_testaudiofile"
+py = json.load(open("perf_data/python_bench.json"))
+pre = json.load(open("perf_data/rust_bench_preopt.json"))
+melopt = json.load(open("perf_data/rust_bench_melopt.json"))
+final = json.load(open("perf_data/rust_bench.json"))
 
-def safe_tag(name):
-    # Python tag: remove "test_audio_" prefix and ALL extensions
-    # e.g. "test_audio_gooddaycommander.wav" -> "gooddaycommander"
-    # e.g. "test_audio_babbler&soda+journey.m4a" -> "babbler_and_soda+journey"
-    base = name.replace("test_audio_", "")
-    # Remove all extensions (everything after first dot)
-    for ext in (".wav", ".mp3", ".m4a", ".flac", ".ogg"):
-        if base.endswith(ext):
-            base = base[:-len(ext)]
-            break
-    return base.replace("&", "_and_").replace(" ", "_")
+labels = [l for l in pre if "total_ms" in pre[l]]
 
-def compare_pair(tag):
-    py_lm = os.path.join(OUT, "py_%s_lm.bin" % tag)
-    rs_lm = os.path.join(OUT, "rs_%s_lm.bin" % tag)
-    py_union = os.path.join(OUT, "py_%s_union.bin" % tag)
-    rs_union = os.path.join(OUT, "rs_%s_union.bin" % tag)
-    py_pulse = os.path.join(OUT, "py_%s_pulse.bin" % tag)
-    rs_pulse = os.path.join(OUT, "rs_%s_pulse.bin" % tag)
 
-    if not os.path.exists(py_lm) or not os.path.exists(rs_lm):
-        return None
+def total(d):
+    return sum(d[l]["total_ms"]["median"] for l in labels)
 
-    py_lm_arr = np.fromfile(py_lm, dtype=np.int64)
-    rs_lm_arr = np.fromfile(rs_lm, dtype=np.float64).astype(np.int64)
-    py_u_arr = np.fromfile(py_union, dtype=np.int64)
-    rs_u_arr = np.fromfile(rs_union, dtype=np.float64).astype(np.int64)
 
-    pulse_max = 0.0
-    if os.path.exists(py_pulse) and os.path.exists(rs_pulse):
-        py_p = np.fromfile(py_pulse, dtype=np.float64)
-        rs_p = np.fromfile(rs_pulse, dtype=np.float64)
-        if len(py_p) == len(rs_p):
-            pulse_max = float(np.max(np.abs(py_p - rs_p)))
+def geo_ratio(a, b):
+    rs = [a[l]["total_ms"]["median"] / b[l]["total_ms"]["median"] for l in labels if "total_ms" in a.get(l, {}) and "total_ms" in b.get(l, {})]
+    return statistics.geometric_mean(rs)
 
-    lm_match = int(np.sum(py_lm_arr == rs_lm_arr)) if len(py_lm_arr) == len(rs_lm_arr) else -1
-    u_match = int(np.sum(py_u_arr == rs_u_arr)) if len(py_u_arr) == len(rs_u_arr) else -1
-    u_exact = len(py_u_arr) == len(rs_u_arr) and np.array_equal(py_u_arr, rs_u_arr)
 
-    return {
-        "tag": tag,
-        "py_lm": len(py_lm_arr),
-        "rs_lm": len(rs_lm_arr),
-        "lm_match": lm_match,
-        "py_union": len(py_u_arr),
-        "rs_union": len(rs_u_arr),
-        "union_match": u_match,
-        "union_exact": bool(u_exact),
-        "pulse_max_abs": pulse_max,
-    }
+print("=== Overall totals (median, all 28 tracks) ===")
+print(f"Python:        {total(py):10.0f} ms ({total(py)/1000:.2f} s)")
+print(f"Rust pre-opt:  {total(pre):10.0f} ms ({total(pre)/1000:.2f} s)")
+print(f"Rust mel-opt:  {total(melopt):10.0f} ms ({total(melopt)/1000:.2f} s)")
+print(f"Rust final:    {total(final):10.0f} ms ({total(final)/1000:.2f} s)")
 
-def main():
-    dir = OUT
-    files = sorted(
-        f for f in os.listdir(dir)
-        if f.startswith("test_audio_") and f.endswith((".wav", ".mp3", ".m4a"))
-    )
+print()
+print("=== Speedup ratios (geometric mean over 28 tracks) ===")
+print(f"Python / Rust pre-opt:  {geo_ratio(py, pre):.3f}x  (>1 = Rust slower)")
+print(f"Python / Rust mel-opt:  {geo_ratio(py, melopt):.3f}x")
+print(f"Python / Rust final:    {geo_ratio(py, final):.3f}x")
+print(f"Rust pre-opt / mel-opt: {geo_ratio(pre, melopt):.3f}x  (mel opt speedup)")
+print(f"Rust mel-opt / final:   {geo_ratio(melopt, final):.3f}x  (stft opt speedup)")
+print(f"Rust pre-opt / final:   {geo_ratio(pre, final):.3f}x  (total speedup)")
 
-    hdr = "%-45s %6s %6s %6s %6s %6s %6s %5s %12s" % (
-        "file", "py_lm", "rs_lm", "lm_ok", "py_un", "rs_un", "un_ok", "exact", "pulse_max")
-    print(hdr)
-    print("-" * len(hdr))
+print()
+print("=== Per-track: Python vs Rust final (median ms) ===")
+print(f"{'track':36} {'Py_ms':>9} {'Rust_ms':>9} {'Py/Rust':>8}")
+print("-" * 66)
+for l in labels:
+    if "total_ms" not in final.get(l, {}) or "total_ms" not in py.get(l, {}):
+        continue
+    p = py[l]["total_ms"]["median"]
+    r = final[l]["total_ms"]["median"]
+    print(f"{l:36} {p:9.1f} {r:9.1f} {p/r:7.2f}x")
 
-    total = 0
-    exact = 0
-    for f in files:
-        tag = safe_tag(f)
-        r = compare_pair(tag)
-        if r is None:
-            print("%-45s %s" % (f, "NO_DATA (Rust failed or missing)"))
-            continue
-        total += 1
-        if r["union_exact"]:
-            exact += 1
-
-        lm_ok = "OK" if r["lm_match"] >= 0 and r["lm_match"] == r["py_lm"] else "%d/%d" % (r["lm_match"], r["py_lm"])
-        un_ok = "OK" if r["union_match"] >= 0 and r["union_match"] == r["py_union"] else "%d/%d" % (r["union_match"], r["py_union"])
-        ex = "YES" if r["union_exact"] else "NO"
-
-        print("%-45s %6d %6d %6s %6d %6d %6s %5s %12.2e" % (
-            f, r["py_lm"], r["rs_lm"], lm_ok,
-            r["py_union"], r["rs_union"], un_ok,
-            ex, r["pulse_max_abs"]))
-
-    print("-" * len(hdr))
-    print("Total: %d  Exact union match: %d/%d" % (total, exact, total))
-
-if __name__ == "__main__":
-    main()
+print()
+print("=== Per-track: pre-opt vs final (median ms) ===")
+print(f"{'track':36} {'pre_ms':>9} {'final_ms':>9} {'speedup':>8}")
+print("-" * 66)
+for l in labels:
+    if "total_ms" not in final.get(l, {}) or "total_ms" not in pre.get(l, {}):
+        continue
+    p = pre[l]["total_ms"]["median"]
+    r = final[l]["total_ms"]["median"]
+    print(f"{l:36} {p:9.1f} {r:9.1f} {p/r:7.2f}x")

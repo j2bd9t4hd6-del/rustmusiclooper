@@ -3,234 +3,234 @@
     {
       "track": "armageddon_m4a",
       "python_ms": 3066.84,
-      "rust_ms": 11272.92,
-      "speedup": 3.67574441444614,
+      "rust_ms": 4354.58,
+      "speedup": 1.4198914843943602,
       "python_n_pairs": 289,
       "rust_n_pairs": 289
     },
     {
       "track": "armageddon_mp3",
       "python_ms": 2871.37,
-      "rust_ms": 9465.65,
-      "speedup": 3.29656226818557,
+      "rust_ms": 4284.47,
+      "speedup": 1.492134416672181,
       "python_n_pairs": 295,
       "rust_n_pairs": 295
     },
     {
       "track": "armageddon_wav",
       "python_ms": 2832.73,
-      "rust_ms": 9320.07,
-      "speedup": 3.290137076248001,
+      "rust_ms": 4220.57,
+      "speedup": 1.4899302086679633,
       "python_n_pairs": 295,
       "rust_n_pairs": 295
     },
     {
       "track": "babbler_and_soda+journey_m4a",
       "python_ms": 10043.63,
-      "rust_ms": 35507.15,
-      "speedup": 3.5352905274288284,
+      "rust_ms": 13370.21,
+      "speedup": 1.3312129180385976,
       "python_n_pairs": 109,
       "rust_n_pairs": 109
     },
     {
       "track": "backtonormal_m4a",
       "python_ms": 1962.73,
-      "rust_ms": 5150.97,
-      "speedup": 2.6243905172896937,
+      "rust_ms": 2638.94,
+      "speedup": 1.344525227616636,
       "python_n_pairs": 637,
       "rust_n_pairs": 637
     },
     {
       "track": "backtonormal_mp3",
       "python_ms": 1813.32,
-      "rust_ms": 5324.9,
-      "speedup": 2.936547327553879,
+      "rust_ms": 2673.43,
+      "speedup": 1.4743288553592306,
       "python_n_pairs": 664,
       "rust_n_pairs": 664
     },
     {
       "track": "backtonormal_wav",
       "python_ms": 1651.28,
-      "rust_ms": 4999.15,
-      "speedup": 3.027439319800397,
+      "rust_ms": 2559.91,
+      "speedup": 1.5502579816869337,
       "python_n_pairs": 664,
       "rust_n_pairs": 664
     },
     {
       "track": "epicjazzymoods_m4a",
       "python_ms": 4075.03,
-      "rust_ms": 10862.48,
-      "speedup": 2.6656196396100147,
+      "rust_ms": 4925.99,
+      "speedup": 1.2088230025300426,
       "python_n_pairs": 751,
       "rust_n_pairs": 750
     },
     {
       "track": "epicjazzymoods_mp3",
       "python_ms": 4056.81,
-      "rust_ms": 10780.78,
-      "speedup": 2.6574525304364762,
+      "rust_ms": 4935.71,
+      "speedup": 1.216648055984875,
       "python_n_pairs": 784,
       "rust_n_pairs": 784
     },
     {
       "track": "epicjazzymoods_wav",
       "python_ms": 3706.85,
-      "rust_ms": 10758.4,
-      "speedup": 2.9023024940313205,
+      "rust_ms": 4767.94,
+      "speedup": 1.2862511296653492,
       "python_n_pairs": 782,
       "rust_n_pairs": 782
     },
     {
       "track": "glinted_m4a",
       "python_ms": 2997.84,
-      "rust_ms": 8447.1,
-      "speedup": 2.8177287647105915,
+      "rust_ms": 4115.97,
+      "speedup": 1.3729785445520775,
       "python_n_pairs": 69,
       "rust_n_pairs": 69
     },
     {
       "track": "glinted_mp3",
       "python_ms": 2981.6,
-      "rust_ms": 9283.64,
-      "speedup": 3.113643681244969,
+      "rust_ms": 4295.01,
+      "speedup": 1.4405050979339953,
       "python_n_pairs": 75,
       "rust_n_pairs": 75
     },
     {
       "track": "glinted_wav",
       "python_ms": 2585.17,
-      "rust_ms": 8442.06,
-      "speedup": 3.265572476858388,
+      "rust_ms": 4082.49,
+      "speedup": 1.5791959522971408,
       "python_n_pairs": 75,
       "rust_n_pairs": 75
     },
     {
       "track": "gooddaycommander_m4a",
       "python_ms": 1413.97,
-      "rust_ms": 3754.84,
-      "speedup": 2.6555301739075086,
+      "rust_ms": 1999.53,
+      "speedup": 1.4141247692666747,
       "python_n_pairs": 18,
       "rust_n_pairs": 18
     },
     {
       "track": "gooddaycommander_mp3",
       "python_ms": 1629.35,
-      "rust_ms": 3826.97,
-      "speedup": 2.3487709822935527,
+      "rust_ms": 1963.39,
+      "speedup": 1.20501426949397,
       "python_n_pairs": 19,
       "rust_n_pairs": 19
     },
     {
       "track": "gooddaycommander_wav",
       "python_ms": 1378.78,
-      "rust_ms": 3751.89,
-      "speedup": 2.7211665385340664,
+      "rust_ms": 1916.07,
+      "speedup": 1.3896850839147652,
       "python_n_pairs": 19,
       "rust_n_pairs": 19
     },
     {
       "track": "gooddaycommander_long_m4a",
       "python_ms": 2700.53,
-      "rust_ms": 7711.03,
-      "speedup": 2.8553765371982536,
+      "rust_ms": 3878.99,
+      "speedup": 1.436381006691279,
       "python_n_pairs": 550,
       "rust_n_pairs": 551
     },
     {
       "track": "gooddaycommander_long_mp3",
       "python_ms": 2868.32,
-      "rust_ms": 7644.09,
-      "speedup": 2.6650059965415296,
+      "rust_ms": 4074.32,
+      "speedup": 1.4204551793384281,
       "python_n_pairs": 569,
       "rust_n_pairs": 569
     },
     {
       "track": "gooddaycommander_long_wav",
       "python_ms": 2568.1,
-      "rust_ms": 9147.75,
-      "speedup": 3.562069234064094,
+      "rust_ms": 3835.62,
+      "speedup": 1.4935633347611075,
       "python_n_pairs": 568,
       "rust_n_pairs": 568
     },
     {
       "track": "impression_m4a",
       "python_ms": 3133.05,
-      "rust_ms": 11542.01,
-      "speedup": 3.6839533362059336,
+      "rust_ms": 4623.42,
+      "speedup": 1.475693014793891,
       "python_n_pairs": 513,
       "rust_n_pairs": 513
     },
     {
       "track": "impression_mp3",
       "python_ms": 3361.89,
-      "rust_ms": 10260.64,
-      "speedup": 3.0520451293766304,
+      "rust_ms": 4626.42,
+      "speedup": 1.3761366374271615,
       "python_n_pairs": 514,
       "rust_n_pairs": 514
     },
     {
       "track": "impression_wav",
       "python_ms": 2410.87,
-      "rust_ms": 10076.36,
-      "speedup": 4.17955343921489,
+      "rust_ms": 4413.43,
+      "speedup": 1.8306379024999275,
       "python_n_pairs": 515,
       "rust_n_pairs": 515
     },
     {
       "track": "journy_m4a",
       "python_ms": 3207.16,
-      "rust_ms": 7364.6,
-      "speedup": 2.2962995298020683,
+      "rust_ms": 4680.08,
+      "speedup": 1.4592599059604137,
       "python_n_pairs": 25,
       "rust_n_pairs": 25
     },
     {
       "track": "journy_mp3",
       "python_ms": 3311.21,
-      "rust_ms": 7236.69,
-      "speedup": 2.1855122447685287,
+      "rust_ms": 4775.3,
+      "speedup": 1.4421616267165176,
       "python_n_pairs": 25,
       "rust_n_pairs": 25
     },
     {
       "track": "journy_wav",
       "python_ms": 3552.15,
-      "rust_ms": 7058.09,
-      "speedup": 1.9869909772954408,
+      "rust_ms": 4592.32,
+      "speedup": 1.2928282870937318,
       "python_n_pairs": 25,
       "rust_n_pairs": 25
     },
     {
       "track": "languor_m4a",
       "python_ms": 2621.9,
-      "rust_ms": 6627.73,
-      "speedup": 2.527834776307258,
+      "rust_ms": 3742.29,
+      "speedup": 1.4273198825279376,
       "python_n_pairs": 581,
       "rust_n_pairs": 581
     },
     {
       "track": "languor_mp3",
       "python_ms": 2689.78,
-      "rust_ms": 6613.62,
-      "speedup": 2.4587958866524398,
+      "rust_ms": 3816.72,
+      "speedup": 1.4189710682658059,
       "python_n_pairs": 591,
       "rust_n_pairs": 591
     },
     {
       "track": "languor_wav",
       "python_ms": 2300.24,
-      "rust_ms": 6503.12,
-      "speedup": 2.8271484714638473,
+      "rust_ms": 3760.06,
+      "speedup": 1.6346381247174209,
       "python_n_pairs": 591,
       "rust_n_pairs": 591
     }
   ],
-  "geometric_mean_speedup": 2.880609711546474,
-  "median_speedup": 2.84126250433105,
-  "mean_speedup": 2.921945867552511,
-  "min_speedup": 1.9869909772954408,
-  "max_speedup": 4.17955343921489,
+  "geometric_mean_speedup": 1.4201891066265937,
+  "median_speedup": 1.4238875309331829,
+  "mean_speedup": 1.4258411774595863,
+  "min_speedup": 1.20501426949397,
+  "max_speedup": 1.8306379024999275,
   "python_total_ms": 83792.5,
-  "rust_total_ms": 248734.7,
-  "total_ratio": 2.968460184384044
+  "rust_total_ms": 117923.18,
+  "total_ratio": 1.4073238058298774
 }

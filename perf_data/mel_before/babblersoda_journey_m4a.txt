@@ -1,0 +1,17 @@
+﻿Bench: C:\Projects\Rust\rustmusiclooper_testaudiofile\test_audio_babbler&soda+journey.m4a
+Iterations: 5 (first is warmup)
+stage           median_ms
+--------------------------
+n_frames=45025 n_beats=5835 n_cand_in=182 n_cand_out=109
+stft               4011.8
+weight              584.6
+mel               19351.9
+chroma             2612.0
+powerdb            2095.7
+onset                13.4
+beat               2514.5
+candidates           82.5
+scoring               0.5
+--------------------------
+TOTAL             31266.9
+
