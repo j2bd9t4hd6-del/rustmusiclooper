@@ -325,9 +325,9 @@ pub fn plp_f32(env: &[f32], hop_length: usize) -> Vec<f32> {
 
     // --- 1. Fourier tempogram (f32) ---
     let mut ftgram = vec![C32::new(0.0f32, 0.0f32); n_bins * n_frames];
+    let mut buf = vec![C32::new(0.0f32, 0.0f32); n_fft];
     for t in 0..n_frames {
         let frame_start = t as i64 - half as i64;
-        let mut buf = vec![C32::new(0.0f32, 0.0f32); n_fft];
         for i in 0..n_fft {
             let idx = frame_start + i as i64;
             let sample = if idx >= 0 && (idx as usize) < n {

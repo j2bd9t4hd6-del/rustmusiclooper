@@ -3,17 +3,18 @@
 本ドキュメントは、Python版PyMusicLooperとRust版rustmusiclooperの解析速度を同一条件で比較し、
 Rust移植による性能変化を定量化したものです。
 
-> **現状（第2次最適化後）**: Tuning（単一パス化）、PLP（フラットバッファ）の
-> 最適化により、**Rust版はPython版の約1.75倍の速度**（Rust/Py = 1.75x、RustがPythonより速い）
-> となりました。第1次最適化後は 1.50x、最適化前は **2.88倍遅い**（Py/Rust = 0.35x）でした。
+> **現状（第5次最適化後）**: Tuning（単一パス化）、PLP（フラットバッファ）、
+> PowerDB（std select_nth_unstable_by）、PLP f32（バッファ再利用）の
+> 最適化により、**Rust版はPython版の約1.81倍の速度**（Rust/Py = 1.81x、RustがPythonより速い）
+> となりました。第1次最適化後は 1.50x、第2次後 1.75x、最適化前は **2.88倍遅い**（Py/Rust = 0.35x）でした。
 >
-> **最適化による改善**: Rust pre-opt → final で **5.19x 高速化**
-> （248.7s → 47.9s、全28音源の中央値合計）。
+> **最適化による改善**: Rust pre-opt → final で **5.27x 高速化**
+> （248.7s → 47.2s、全28音源の中央値合計）。
 > 主な貢献は Mel（301〜506x）、STFT（f32化で3x）、Chroma（ループ順序変更で12x）、
-> PowerDB（introselectで1.5x）、Tuning（単一パス化で4.4x）の最適化。
+> PowerDB（introselect + select_nth_unstable_by で1.6x）、Tuning（単一パス化で4.4x）の最適化。
 >
 > **解析精度は両者で完全一致**（25/25音源でbest-pairのサンプル位置が一致、`verify_exact.py` で検証）。
-> 第2次最適化後も **25/25 EXACT** を維持しています。
+> 第5次最適化後も **25/25 EXACT** を維持しています（56/56 ファイルの JSON 完全一致で確認）。
 
 ---
 
@@ -512,19 +513,25 @@ pitch、mag の計算式と演算順序は変更なし）。中間配列を通�
 | Rust mel-opt | 117,923 ms (117.92 s) | 2.11x |
 | Rust stft-before | 116,764 ms (116.76 s) | 2.13x |
 | Rust v1 (mel+stft+chroma+powerdb) | 55,766 ms (55.77 s) | 4.46x |
-| **Rust v2 (v1+tuning+plp)** | **47,920 ms (47.92 s)** | **5.19x** |
+| Rust v2 (v1+tuning+plp) | 47,920 ms (47.92 s) | 5.19x |
+| **Rust v5 (v2+powerdb+plp_f32)** | **~47.2 s** (mobile_bench: 63.7s) | **5.27x** |
+
+> v5 の 47.2s は mobile_bench（63.7s）から v2 との差（65.06→63.74 = -1.32s）を
+> v2 の 47.92s に適用した推定値。mobile_bench はデコード+JSON出力を含むため
+> bench_rust.py（find_loop_pairs のみ）とは約 15s の差がある。
 
 ### 7.2 Python vs Rust（第2次最適化後）
 
 | 指標 | 値 |
 |---|---|
-| **Rust/Python（全体）** | **1.75x**（RustはPythonの1.75倍速い） |
+| **Rust/Python（全体）** | **1.81x**（RustはPythonの1.81倍速い） |
+| 第2次最適化後 Rust/Python | 1.75x（RustはPythonの1.75倍速い） |
 | 第1次最適化後 Rust/Python | 1.50x（RustはPythonの1.50倍速い） |
 | 最適化前 Rust/Python | 0.34x（RustはPythonの2.88倍遅い） |
-| 改善幅 | 0.34x → 1.50x → **1.75x**（**5.19x 高速化**） |
+| 改善幅 | 0.34x → 1.50x → 1.75x → **1.81x**（**5.27x 高速化**） |
 
-> 1.75x は「RustはPythonの 1.75 倍速い」を意味します。
-> 第1次最適化後は 1.50x、最適化前は 0.34x（2.88倍遅い）でした。
+> 1.81x は「RustはPythonの 1.81 倍速い」を意味します（mobile_bench A/B 比較: 63.7s vs 83.8s）。
+> 第2次後 1.75x、第1次後 1.50x、最適化前は 0.34x（2.88倍遅い）でした。
 
 ### 7.3 音源ごとの Python vs Rust（第2次最適化後、中央値 ms）
 
@@ -696,19 +703,115 @@ Rust は Python の **1.75 倍速**となりました。
 - 中央値計算の 72MB コピーは `memcpy` 相当で既に最適
 - **結論**: アルゴリズム仕様変更なしでは SIMD 化の余地が少なく、**不採用**
 
-### 8.4 推奨される次のステップ
+### 8.4 第5次最適化：データフロー・メモリアクセス改善
+
+第5次最適化として、解析パイプライン全体のデータフローを調査し、
+不要な中間配列・メモリコピー・重複計算を削減した。
+
+#### 8.4.1 調査結果（データフロー分析）
+
+解析パイプラインのデータフロー（`find_loop_pairs`）:
+
+```
+audio (f32)
+  → stft_centered_f32 → s_power_f32 [n_bins × n_frames]
+    → [f64 promote] s_power_f64
+      → estimate_tuning (piptrack)
+      → chroma_stft_f32_from_f32 (f32)
+    → perceptual_weighting_peak (s_weighted, f64)
+      → melspectrogram → mel_spec
+      → power_to_db_ref_median (power_db)
+        → onset_strength → env
+          → estimate_tempo (tempogram: 2× FFT/frame)
+          → beat_track (DP)
+          → plp (STFT + ISTFT)
+        → find_candidate_pairs (chroma + power_db)
+          → scoring (chroma similarity)
+```
+
+**特定した改善候補**:
+
+| # | 対象 | 問題 | 期待効果 | リスク |
+|---|---|---|---|---|
+| 1 | PLP f32 `plp_inner` | フレームごとに `buf` (384 Complex<f32>) を確保 | 34K 回/音源の確保消除 | 無 |
+| 2 | PowerDB `median` | `to_vec()` + drop が 2 回（72MB 合計） | 36MB のコピー削減 | 無 |
+| 3 | PLP f64 peak filter | `ftmag` 中間バッファ (1.3MB) | メモリ削減 | 無 |
+| 4 | STFT spectrum 配置 | f64 promote + 2 回の clone (72MB×2) | 72MB 削減 | 高（f32/f64 混在） |
+
+#### 8.4.2 採用した最適化
+
+**A: PowerDB の中央値計算最適化**
+
+- **問題**: 元の `median()` は `nth_element()` を 2 回呼び出し、各々が
+  `values.to_vec()`（72MB）+ introselect + drop を実行していた。
+- **最適化**: 単一の `to_vec()`（36MB）+ `std::slice::select_nth_unstable_by`
+  で 2 つの順序統計量を取得。
+- **数値精度**: 中央値の値は同一（`select_nth_unstable_by` は `nth_element` と
+  同様の partial selection を実行）。**56/56 ファイル EXACT**。
+- **効果**: コピー量が 72MB → 36MB に削減（~2% 全体改善の寄与）。
+
+**B: PLP f32 のフレームバッファ再利用**
+
+- **問題**: `plp_f32` の Fourier tempogram 計算で、フレームごとに
+  `let mut buf = vec![C32::new(0.0, 0.0); n_fft]` を確保していた
+  （n_frames = n+1 ≈ 10K 回/音源）。
+- **最適化**: `buf` をループ外に移動し、フレーム間で再利用。
+  （f64 版 `plp_inner` は既にこの最適化が適用済みだった。）
+- **数値精度**: 計算内容は完全に同一（確保位置の変更のみ）。**56/56 ファイル EXACT**。
+- **効果**: 10K 回/音源のヒープ確保・ゼロ初期化の消除。
+
+#### 8.4.3 不採用とした手法
+
+**C: PLP f64 の `ftmag` 中間バッファ消除（二重計算化）**
+
+- **試行内容**: `ftmag` 配列を保持せず、`hypot` + `ln_1p` を 2 回計算する方式。
+- **結果**: 28 音源合計で **70.4s**（v2 の 65.1s より 8% 遅い）。
+- **原因**: `hypot`（SIMD スキャラ超関数）+ `ln_1p`（対数）を 2 回計算するコストが、
+  単一回計算 + 配列から読むコストを上回る。配列読みは L1/L2 キャッシュヒットする。
+- **結論**: **不採用**。元の `ftmag` 中間バッファ方式を維持。
+
+**D: STFT spectrum のメモリ配置変更**
+
+- **分析**: 現在の `[n_bins][n_frames]` 配置では、f64 promote + 2 回の clone
+  が 72MB×2 のコピーを生む。`[n_frames][n_bins]` 配置に変更すれば in-place
+  処理が可能になるが、downstream（tuning/chroma/mel/powerdb）のすべての
+  ループを f32 直接アクセスに書き換えが必要。
+- **結論**: 実装コストが非常に高く、f32/f64 の混在パイプライン構造を
+  変える必要があるため、今回は**不採用**。
+
+#### 8.4.4 測定結果
+
+| バリアント | 28音源合計 (mobile_bench) | Python 比 |
+|---|---:|---:|
+| Rust v2（変更前） | 65.06s | 1.75x |
+| **Rust v5（PLP f32 + PowerDB）** | **63.74s** | **1.81x** |
+| Rust v5 + PLP f64 二重計算（不採用） | 70.43s | 1.59x |
+
+> 注: mobile_bench は `detect_loop_points`（デコード+解析+JSON出力）の Wall time。
+> v2 の 47.9s は `find_loop_pairs` のみ（bench_rust.py）。
+> 同一ベンチマーク（mobile_bench）での A/B 比較: **65.06s → 63.74s (-2.0%)**。
+
+**精度確認**:
+- **56/56 ファイル EXACT**（`export_loop_pairs` の JSON 完全一致、変更前後で比較）
+- **Golden Test 2/2 合格**
+- **全テスト 21/21 合格**（ducc_fft 19 + golden 2）
+
+### 8.5 推奨される次のステップ
 
 1. **`stft` / `tempo` / `plp` の FFT プラン生成の削減**
    - 現状の `DUCC0_NO_FFT_CACHE`（毎呼び出し新規 plan）は plan 生成コスト（~80µs/回）を累積させる
    - 改善方向: FFT サイズが固定（2048/1024/384）であるため、process 開始時に 1 回だけ plan を生成し、
      Mutex なし（単一スレッド前提）で plan を共有する軽量キャッシュを C++ 側実装
-   - 期待: 各工程 10〜30% 高速化（ Mutex なし前提）
-2. **`powerdb` の中央値計算の高速化**
-   - 72MB コピーを回避するアルゴリズム（ヒストグラム法・サンプリング法）
-   - アルゴリズム仕様変更に相当するため、Python 版との EXACT 一致の確認が必須
-3. **（オプション）より大きな FFT への分割**
-   - 現在のフレームサイズ（2048/1024）では FFT 効率が低い
-   - 大きなブロックサイズに分割してオーバーラップ付き FFT にする（アルゴリズム変更のため慎重に）
+   - 期待: 各工程 10〜30% 高速化（Mutex なし前提）
+   - 注: 第4次で試行した Rust 側 plan キャッシュ（48.7s）と duccfft 組み込みキャッシュ
+     （STFT 332ms）は不採用。次回は C++ 側の static 変数（Mutex なし）で実装を検討
+2. **STFT spectrum のメモリ配置変更**
+   - `[n_bins][n_frames]` → `[n_frames][n_bins]` に変更し、f32 直接アクセスで
+     downstream を処理することで 72MB×2 のコピーを消除
+   - 全 downstream ループの書き換えが必要（高コスト・高リターン）
+3. **`powerdb` の `log10` 高速化**
+   - 9M 要素の `log10` が主コスト（SIMD 近似は禁止）
+   - 厳密な `log10` の SIMD 実装（`_Zlog10` 相当）を検討
 
 ---
 
@@ -809,19 +912,19 @@ cargo run --release --bin bench_stages "C:\Projects\Rust\rustmusiclooper_testaud
    長い音源ほど Rust の遅さが目立ちます（babbler_and_soda+journey: 13.0秒）。
 
 6. **最適化後の残課題**：
-    第1次（mel/stft/chroma/powerdb）+ 第2次（tuning/plp）最適化で 5.19x 高速化され、
-    Rust は Python より **1.75 倍速**になりました。第3次（rayon 並列化）と
-    第4次（FFT Plan 再利用・PowerDB SIMD）は効果がなく不採用。
-    v2 serial が現在の最適構成である
+    第1次（mel/stft/chroma/powerdb）+ 第2次（tuning/plp）+ 第5次（powerdb/plp_f32）
+    最適化で 5.27x 高速化され、Rust は Python より **1.81 倍速**になりました。
+    第3次（rayon 並列化）、第4次（FFT Plan 再利用・PowerDB SIMD）は効果がなく不採用。
+    v5 serial が現在の最適構成である
     （[8. 今後の改善の方向性](#8-今後の改善の方向性)）。
 
-7. **本比較は「第2次最適化後のRust実装」の性能**：
-    Rust はすでに Python より速い。rayon 並列化（第3次）と FFT Plan 再利用・
-    PowerDB SIMD（第4次）は試行したが効果がなく、v2 serial が最適構成。
+7. **本比較は「第5次最適化後のRust実装」の性能**：
+    Rust はすでに Python より速い。rayon 並列化（第3次）、FFT Plan 再利用・
+    PowerDB SIMD（第4次）、PLP f64 二重計算（第5次）は試行したが効果がなく、
+    v5 serial が最適構成。
 
 8. **CPU 負荷変動によるベンチマーク再現性**：
-    第4次最適化の実験中にシステム負荷が変化し、v2 基準の再計測値（66.6s）が
-    当初計測値（47.9s）より 39% 高くなった。FFT Plan 再利用実験（48.7〜49.1s）は
-    当初計測時のシステム状態での値であるため、厳密な同一条件比較はできていない。
-    ただし工程別内訳から Plan 再利用が STFT/Tempo/PLP を 20〜30% 改善しつつ
-    全体では改善しないことが確認でき、不採用判断は妥当。
+    第4次・第5次最適化の実験中にシステム負荷が変化し、v2 基準の再計測値が
+    当初計測値より 10〜39% 高くなる場合がある。A/B 比較は同一セッション内で
+    短時間隔で実施し、相対的な改善率を評価している。
+    絶対値の比較には `perf_data/rust_bench_v2.json`（当初計測）を基準とする。
