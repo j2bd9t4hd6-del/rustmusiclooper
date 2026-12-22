@@ -598,46 +598,79 @@ pitch、mag の計算式と演算順序は変更なし）。中間配列を通�
 ## 8. 今後の改善の方向性
 
 第1次（mel/stft/chroma/powerdb）+ 第2次（tuning/plp）最適化により、
-Rust は Python の **1.75 倍速**となりました。残りのボトルネックと改善策は以下の通りです。
+Rust は Python の **1.75 倍速**となりました。
 
 ### 8.1 残りのボトルネック（backtonormal_m4a, n_frames=8770、第2次最適化後）
 
 | 工程 | Rust v2 (ms) | 割合 | 改善策 |
 |---|---:|---:|---|
 | stft | 240.5 | 25.1% | FFT planner 再利用 / ウィンドウ適用の SIMD 化 |
-| tempo | 222.6 | 23.3% | フレームごとの FFT 並列化（rayon） |
-| powerdb | 173.6 | 18.1% | `log10` の SIMD 化 / フレーム並列化 |
-| plp | 117.8 | 12.3% | ISTFT のフレーム並列化（rayon） |
+| tempo | 222.6 | 23.3% | FFT planner 再利用 |
+| powerdb | 173.6 | 18.1% | `log10` の SIMD 化 |
+| plp | 117.8 | 12.3% | FFT planner 再利用 |
 | tuning | 54.5 | 5.7% | すでに十分速い（追加効果は小さい） |
 | weight | 73.1 | 7.6% | SIMD 化（効果は小さい） |
 
-### 8.2 推奨される次のステップ
+### 8.2 第3次最適化：rayon 並列化の実験結果（不採用）
 
-1. **`stft` の FFT planner 再利用**
-   - duccfft の plan をフレーム間で再利用（現在毎回作成）
-   - ウィンドウ適用の SIMD 化
-2. **`tempo` の並列化**
-   - tempogram のフレームごとの FFT を rayon で並列化
-   - 222ms → ~60ms 程度に削減可能（4コア想定）
-3. **`powerdb` の並列化**
-   - `log10` 計算の rayon 並列化
-   - 174ms → ~50ms 程度に削減可能
-4. **`plp` の並列化**
-   - ISTFT のフレームごとの逆FFT を rayon で並列化
-   - 118ms → ~40ms 程度に削減可能
-   - tempogram のフレームごとの FFT を並列化
-   - ウィンドウ適用の SIMD 化
-3. **`powerdb` の SIMD 化**
-   - `log10` 以外の乗算・加算をベクトル化
-   - フレームごとの処理の並列化
-4. **（オプション）`rayon` による並列化**
-   - stft/chroma/powerdb/tempo のフレーム単位で並列化
+第3次最適化として、stft/tempo/powerdb/plp の4工程を rayon で並列化することを試みた。
 
-### 8.3 改善後の予測
+**実装内容**:
+- stft: フレーム単位の `par_iter` + チャンク化（256フレーム/チャンク）
+- tempo: フレーム単位の `par_iter` + チャンク化（256フレーム/チャンク）
+- powerdb: `log10` パスの `par_iter_mut`
+- plp: ISTFT Stage 1（逆FFT）の `par_iter` + チャンク化（256フレーム/チャンク）
 
-stft/tempo/powerdb/plp の並列化により、
-Rust 版は Python 版に対して **2.5x 以上**の速度向上が期待できます。
-（単一スレッド最適化で 1.75x に到達済み。並列化でさらに 40〜50% の改善が期待。）
+**測定結果**（28音源、median、Release）:
+
+| バリアント | 28音源合計 | Python 比 |
+|---|---:|---:|
+| Rust v2（serial） | 47.9s | 1.75x |
+| Rust v3（rayon 8 threads） | 52.9s | 1.60x |
+
+**工程別内訳**（backtonormal_m4a, rayon 8 threads）:
+
+| 工程 | v2 serial (ms) | v3 rayon (ms) | 変化 |
+|---|---:|---:|---|
+| stft | 240.5 | 151.3 | -37% |
+| tempo | 222.6 | 104.6 | -53% |
+| powerdb | 173.6 | 261.2 | +50% |
+| plp | 117.8 | 186.5 | +58% |
+| weight | 73.1 | 117.3 | +60% |
+| tuning | 54.5 | 121.9 | +124% |
+| chroma | 71.2 | 91.3 | +28% |
+| **TOTAL** | **~480** | **~1072** | **+123%** |
+
+**原因分析**:
+1. **rayon グローバルスレッドプールの CPU コンテンション**: 8ワーカースレッドが常時アクティブで、serial 工程の性能を 1.5〜2 倍に低下させる
+2. **FFT サイズが小さい**: n_fft=2048 / fft_len=1024 では、並列化のオーバーヘッド（ワークスチーリング、メモリ帯域幅競合）が効率化の利益を上回る
+3. **メモリ帯域幅がボトルネック**: FFT 演算は compute-bound ではなく memory-bandwidth-bound であり、複数スレッドでの同時アクセスが帯域幅を分割する
+
+**スレッド数別テスト**:
+
+| スレッド数 | stft (ms) | tempo (ms) | 合計 (ms) |
+|---|---:|---:|---:|
+| 1 | 403.0 | 424.7 | 1511.9 |
+| 2 | 216.4 | 198.3 | 1196.6 |
+| 4 | 158.3 | 113.1 | 1027.3 |
+| 8 (default) | 151.3 | 104.6 | 1072.1 |
+
+どのスレッド数でも v2 serial より遅い。
+
+**結論**: rayon 並列化は本ワークロードには適していない。全工程を v2 serial に復元した。
+
+### 8.3 推奨される次のステップ
+
+1. **`stft` / `tempo` / `plp` の FFT planner 再利用**
+   - duccfft の plan をフレーム間で再利用（現在毎回 `DUCC0_NO_FFT_CACHE` で新規生成）
+   - C++ 側の plan キャッシュを有効化するか、Rust 側で plan を保持する
+   - 期待: 各工程 20〜40% 高速化
+2. **`powerdb` の SIMD 化**
+   - `log10` 以外の乗算・加算を AVX2 でベクトル化
+   - 期待: 10〜20% 高速化
+3. **（オプション）より大きな FFT への分割**
+   - 現在のフレームサイズ（2048/1024）では FFT 効率が低い
+   - 大きなブロックサイズに分割してオーバーラップ付き FFT にする（アルゴリズム変更のため慎重に）
 
 ---
 
@@ -695,8 +728,9 @@ cargo run --release --bin bench_stages "C:\Projects\Rust\rustmusiclooper_testaud
 | ファイル | 内容 |
 |---|---|
 | `perf_data/python_bench.json` | Python版の音源ごと・反復ごとの時間 |
-| `perf_data/rust_bench_v2.json` | **Rust版 v2（第2次最適化後）の時間** |
+| `perf_data/rust_bench_v2.json` | **Rust版 v2（第2次最適化後・現在の最適構成）の時間** |
 | `perf_data/rust_bench_v2_before.json` | Rust版 v1（第1次最適化後）の時間 |
+| `perf_data/rust_bench_v3_test.json` | Rust版 v3（rayon並列化実験・不採用）の時間 |
 | `perf_data/rust_bench.json` | Rust版 v1（同 v2_before）の時間 |
 | `perf_data/rust_bench_preopt.json` | Rust版 pre-opt（最適化前）の時間 |
 | `perf_data/rust_bench_melopt.json` | Rust版 mel-opt（melのみ最適化）の時間 |
@@ -738,10 +772,11 @@ cargo run --release --bin bench_stages "C:\Projects\Rust\rustmusiclooper_testaud
 
 6. **最適化後の残課題**：
     第1次（mel/stft/chroma/powerdb）+ 第2次（tuning/plp）最適化で 5.19x 高速化され、
-    Rust は Python より **1.75 倍速**になりました。残りのボトルネック
-    （stft/tempo/powerdb/plp）の並列化・SIMD 化が今後必要です
+    Rust は Python より **1.75 倍速**になりました。第3次（rayon 並列化）は
+    効果がなく不採用。残りのボトルネック（stft/tempo/powerdb/plp）の
+    FFT planner 再利用・SIMD 化が今後必要です
     （[8. 今後の改善の方向性](#8-今後の改善の方向性)）。
 
 7. **本比較は「第2次最適化後のRust実装」の性能**：
-    Rust はすでに Python より速く、並列化（rayon）でさらに 2.5x 以上
-    になることが期待されます。
+    Rust はすでに Python より速い。rayon 並列化は試行したが効果がなく、
+    v2 serial が現在の最適構成である。
