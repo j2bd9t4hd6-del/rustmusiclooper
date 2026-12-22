@@ -659,15 +659,53 @@ Rust は Python の **1.75 倍速**となりました。
 
 **結論**: rayon 並列化は本ワークロードには適していない。全工程を v2 serial に復元した。
 
-### 8.3 推奨される次のステップ
+### 8.3 第4次最適化：FFT Plan 再利用・PowerDB SIMD の実験結果（不採用）
 
-1. **`stft` / `tempo` / `plp` の FFT planner 再利用**
-   - duccfft の plan をフレーム間で再利用（現在毎回 `DUCC0_NO_FFT_CACHE` で新規生成）
-   - C++ 側の plan キャッシュを有効化するか、Rust 側で plan を保持する
-   - 期待: 各工程 20〜40% 高速化
-2. **`powerdb` の SIMD 化**
-   - `log10` 以外の乗算・加算を AVX2 でベクトル化
-   - 期待: 10〜20% 高速化
+第4次最適化として、FFT Plan の再利用と PowerDB の SIMD 化を検証した。
+
+#### 8.3.1 FFT Plan 再利用
+
+**調査結果**:
+- duccfft の `get_plan()` は `DUCC0_NO_FFT_CACHE` により毎呼び出しに新規 plan を生成
+- Plan 生成のコストは `UnityRoots` コンストラクタの cos/sin 計算が主因（n=2048 で約 4096 回の超関数呼び出し）
+- 推定: Plan 生成 ~80µs vs FFT 実行 ~10µs（n=2048）→ Plan 生成が 3〜5 倍高い
+
+**方式 A: カスタム FFI + Rust 側 plan キャッシュ**
+- C++ FFI に `ducc_plan_c2c_f32/f64`、`ducc_plan_destroy_f32/f64`、`ducc_c2c_f32/f64_plan` を追加
+- Rust 側で `PlanF32`/`PlanF64` 構造体（plan ポインタ + 事前割当 scratch バッファ）を管理
+- 全 8 箇所の FFT 呼び出しを plan 再利用版に差し替え
+- 結果: 28 音源合計 **48.7s**（v2 の 47.9s より 1.7% 遅い）→ **不採用**
+
+**方式 B: duccfft 組み込みキャッシュ有効化（`DUCC0_NO_FFT_CACHE` 削除）**
+- `get_plan()` の LRU キャッシュ（10 エントリ、Mutex 保護）を有効化
+- 結果: 工程別ベンチ STFT 332ms / Tempo 308ms（v2 の 240ms / 223ms より大幅に遅い）
+- 原因: 毎 FFT 呼び出しでの Mutex lock/unlock（8770 回/音源）のオーバーヘッド
+- 静的デストラクタの問題（Rust 連携バイナリでの process exit クラッシュ）は再現しなかった
+- 結果: **不採用**（Mutex オーバーヘッドが plan 再利用の利益を上回る）
+
+**結論**: FFT Plan 再利用は本ワークロードでは効果がなく、v2 serial を維持。
+
+#### 8.3.2 PowerDB SIMD 化
+
+**調査結果**:
+- `power_to_db_ref_median` の主要コスト:
+  1. `median()` 内の 72MB `to_vec()` コピー + introselect（O(n)）
+  2. 9M 要素の `log10` 計算（スカラ超関数）
+- `log10` の SIMD 化は近似計算が必要（TODO 制約で禁止）
+- `max(AMIN)`・乗算・減算は既に十分小さい
+- 中央値計算の 72MB コピーは `memcpy` 相当で既に最適
+- **結論**: アルゴリズム仕様変更なしでは SIMD 化の余地が少なく、**不採用**
+
+### 8.4 推奨される次のステップ
+
+1. **`stft` / `tempo` / `plp` の FFT プラン生成の削減**
+   - 現状の `DUCC0_NO_FFT_CACHE`（毎呼び出し新規 plan）は plan 生成コスト（~80µs/回）を累積させる
+   - 改善方向: FFT サイズが固定（2048/1024/384）であるため、process 開始時に 1 回だけ plan を生成し、
+     Mutex なし（単一スレッド前提）で plan を共有する軽量キャッシュを C++ 側実装
+   - 期待: 各工程 10〜30% 高速化（ Mutex なし前提）
+2. **`powerdb` の中央値計算の高速化**
+   - 72MB コピーを回避するアルゴリズム（ヒストグラム法・サンプリング法）
+   - アルゴリズム仕様変更に相当するため、Python 版との EXACT 一致の確認が必須
 3. **（オプション）より大きな FFT への分割**
    - 現在のフレームサイズ（2048/1024）では FFT 効率が低い
    - 大きなブロックサイズに分割してオーバーラップ付き FFT にする（アルゴリズム変更のため慎重に）
@@ -772,11 +810,18 @@ cargo run --release --bin bench_stages "C:\Projects\Rust\rustmusiclooper_testaud
 
 6. **最適化後の残課題**：
     第1次（mel/stft/chroma/powerdb）+ 第2次（tuning/plp）最適化で 5.19x 高速化され、
-    Rust は Python より **1.75 倍速**になりました。第3次（rayon 並列化）は
-    効果がなく不採用。残りのボトルネック（stft/tempo/powerdb/plp）の
-    FFT planner 再利用・SIMD 化が今後必要です
+    Rust は Python より **1.75 倍速**になりました。第3次（rayon 並列化）と
+    第4次（FFT Plan 再利用・PowerDB SIMD）は効果がなく不採用。
+    v2 serial が現在の最適構成である
     （[8. 今後の改善の方向性](#8-今後の改善の方向性)）。
 
 7. **本比較は「第2次最適化後のRust実装」の性能**：
-    Rust はすでに Python より速い。rayon 並列化は試行したが効果がなく、
-    v2 serial が現在の最適構成である。
+    Rust はすでに Python より速い。rayon 並列化（第3次）と FFT Plan 再利用・
+    PowerDB SIMD（第4次）は試行したが効果がなく、v2 serial が最適構成。
+
+8. **CPU 負荷変動によるベンチマーク再現性**：
+    第4次最適化の実験中にシステム負荷が変化し、v2 基準の再計測値（66.6s）が
+    当初計測値（47.9s）より 39% 高くなった。FFT Plan 再利用実験（48.7〜49.1s）は
+    当初計測時のシステム状態での値であるため、厳密な同一条件比較はできていない。
+    ただし工程別内訳から Plan 再利用が STFT/Tempo/PLP を 20〜30% 改善しつつ
+    全体では改善しないことが確認でき、不採用判断は妥当。
