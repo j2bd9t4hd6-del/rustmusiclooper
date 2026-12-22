@@ -90,8 +90,7 @@ pub fn estimate_tempo(env: &[f64], _sr: f64, hop_length: usize) -> f64 {
 /// Optimized: a single complex buffer `spec` is reused across frames and is
 /// filled *directly* with the windowed real samples (imag = 0), avoiding the
 /// previous per-frame `buf -> spec` complex copy. The power spectrum
-/// `|X[k]|^2` is real, so the inverse uses a plain `c2c_f64` on the same
-/// buffer (the imaginary part of the power spectrum is already 0).
+/// `|X[k]|^2` is computed in-place, then the inverse FFT uses the same buffer.
 fn tempogram(env: &[f64], win_length: usize) -> Vec<f64> {
     let n = env.len();
 
@@ -138,9 +137,14 @@ fn tempogram(env: &[f64], win_length: usize) -> Vec<f64> {
             out[k * n + t] = spec[k].re;
         }
 
-        let mx = (0..win_length)
-            .map(|k| out[k * n + t])
-            .fold(f64::NEG_INFINITY, f64::max);
+        // Normalize by max (l-infinity norm).
+        let mut mx = f64::NEG_INFINITY;
+        for k in 0..win_length {
+            let v = out[k * n + t];
+            if v > mx {
+                mx = v;
+            }
+        }
         if mx > 0.0 && mx.is_finite() {
             for k in 0..win_length {
                 out[k * n + t] /= mx;

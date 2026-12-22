@@ -134,7 +134,8 @@ pub fn power_to_db_ref_median(db: &mut [f64]) {
     let ref_value = median(db);
     let log_ref = 10.0 * (ref_value.max(AMIN)).log10();
     for v in db.iter_mut() {
-        *v = 10.0 * (*v).max(AMIN).log10() - log_ref;
+        let p = (*v).max(AMIN);
+        *v = 10.0 * p.log10() - log_ref;
     }
 }
 
@@ -146,10 +147,16 @@ pub fn power_to_db_ref_median(db: &mut [f64]) {
 ///     db = db.clip(lower = db.max() - top_db)
 pub fn power_to_db_ref_peak(db: &mut [f64]) {
     const TOP_DB: f64 = 80.0;
+    // Single pass: compute log10 and track max simultaneously.
+    let mut mx = f64::NEG_INFINITY;
     for v in db.iter_mut() {
-        *v = 10.0 * (*v).max(AMIN).log10();
+        let p = (*v).max(AMIN);
+        let db_val = 10.0 * p.log10();
+        *v = db_val;
+        if db_val > mx {
+            mx = db_val;
+        }
     }
-    let mx = db.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
     let floor = mx - TOP_DB;
     for v in db.iter_mut() {
         *v = (*v).max(floor);

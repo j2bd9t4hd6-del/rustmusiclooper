@@ -171,8 +171,9 @@ fn istft_centered(
     // start_frame: first frame that doesn't depend on padding
     let start_frame = (half / hop_length).max(1);
 
-    // Pre-compute the inverse FFT of each frame (real output)
-    let mut frames = vec![vec![0.0f64; n_fft]; n_frames];
+    // Pre-compute the inverse FFT of each frame (real output).
+    // Flat buffer: frames[t * n_fft + i] for contiguous memory access.
+    let mut frames = vec![0.0f64; n_frames * n_fft];
     let mut buf = vec![Complex::new(0.0f64, 0.0f64); n_fft];
     for t in 0..n_frames {
         for f in 0..n_bins {
@@ -182,8 +183,9 @@ fn istft_centered(
             buf[n_fft - f] = Complex::new(buf[f].re, -buf[f].im);
         }
         ducc_fft::c2c_f64(&mut buf, n_fft, false, 1.0 / n_fft as f64).unwrap();
+        let base = t * n_fft;
         for i in 0..n_fft {
-            frames[t][i] = buf[i].re * window[i];
+            frames[base + i] = buf[i].re * window[i];
         }
     }
 
@@ -192,8 +194,9 @@ fn istft_centered(
     let mut head_buffer = vec![0.0f64; head_len];
     for t in 0..start_frame {
         let offset = t * hop_length;
+        let base = t * n_fft;
         for i in 0..n_fft {
-            head_buffer[offset + i] += frames[t][i];
+            head_buffer[offset + i] += frames[base + i];
         }
     }
 
@@ -215,10 +218,11 @@ fn istft_centered(
     for t in start_frame..n_frames {
         let frame_pos = (t - start_frame) * hop_length;
         let write_start = frame_pos + offset;
+        let base = t * n_fft;
         for i in 0..n_fft {
             let idx = write_start + i;
             if idx < y.len() {
-                y[idx] += frames[t][i];
+                y[idx] += frames[base + i];
             }
         }
     }
@@ -419,8 +423,8 @@ fn istft_centered_f32(
     let target_len = length.unwrap_or(0);
     let start_frame = (half / hop_length).max(1);
 
-    // Pre-compute inverse FFT of each frame
-    let mut frames = vec![vec![0.0f32; n_fft]; n_frames];
+    // Pre-compute inverse FFT of each frame (flat buffer for contiguous access)
+    let mut frames = vec![0.0f32; n_frames * n_fft];
     let mut buf = vec![C32::new(0.0f32, 0.0f32); n_fft];
     for t in 0..n_frames {
         for f in 0..n_bins {
@@ -430,8 +434,9 @@ fn istft_centered_f32(
             buf[n_fft - f] = C32::new(buf[f].re, -buf[f].im);
         }
         ducc_fft::c2c_f32(&mut buf, n_fft, false, 1.0 / n_fft as f32).unwrap();
+        let base = t * n_fft;
         for i in 0..n_fft {
-            frames[t][i] = buf[i].re * window[i];
+            frames[base + i] = buf[i].re * window[i];
         }
     }
 
@@ -440,8 +445,9 @@ fn istft_centered_f32(
     let mut head_buffer = vec![0.0f32; head_len];
     for t in 0..start_frame {
         let offset = t * hop_length;
+        let base = t * n_fft;
         for i in 0..n_fft {
-            head_buffer[offset + i] += frames[t][i];
+            head_buffer[offset + i] += frames[base + i];
         }
     }
 
@@ -460,10 +466,11 @@ fn istft_centered_f32(
     for t in start_frame..n_frames {
         let frame_pos = (t - start_frame) * hop_length;
         let write_start = frame_pos + offset;
+        let base = t * n_fft;
         for i in 0..n_fft {
             let idx = write_start + i;
             if idx < y.len() {
-                y[idx] += frames[t][i];
+                y[idx] += frames[base + i];
             }
         }
     }

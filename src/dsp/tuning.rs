@@ -20,11 +20,8 @@ const BINS_PER_OCTAVE: f64 = 12.0;
 ///
 /// Returns the tuning in fractions of a bin, in `[-0.5, 0.5)`.
 pub fn estimate_tuning(s_power: &[f64], n_bins: usize, n_frames: usize, sr: f64, n_fft: usize) -> f64 {
-    // piptrack uses np.abs(S) which is a no-op for positive power values.
-    // So we pass the power values directly as "magnitudes".
     let (pitches, mags) = piptrack(s_power, n_bins, n_frames, sr, n_fft);
 
-    // Filter: keep pitches where mag >= median(mag[pitch > 0])
     let positive_mags: Vec<f64> = pitches
         .iter()
         .zip(mags.iter())
@@ -35,7 +32,7 @@ pub fn estimate_tuning(s_power: &[f64], n_bins: usize, n_frames: usize, sr: f64,
     let threshold_mag = if positive_mags.is_empty() {
         0.0
     } else {
-        let mut sorted = positive_mags.clone();
+        let mut sorted = positive_mags;
         sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
         let n = sorted.len();
         if n % 2 == 1 {
@@ -60,6 +57,9 @@ pub fn estimate_tuning(s_power: &[f64], n_bins: usize, n_frames: usize, sr: f64,
 /// Returns (pitches, magnitudes) as flat arrays of length `n_bins * n_frames`.
 /// `pitches[f * n_frames + t]` is the instantaneous frequency at bin `f`, time `t`,
 /// or 0 if not a local max above threshold.
+///
+/// Optimized: single pass over (t, f) computing parabolic shift, gradient,
+/// dskew, and local-max detection in one loop (was 3 separate passes).
 fn piptrack(
     mag: &[f64],
     n_bins: usize,
@@ -67,48 +67,27 @@ fn piptrack(
     sr: f64,
     n_fft: usize,
 ) -> (Vec<f64>, Vec<f64>) {
-    let fft_freqs: Vec<f64> = (0..n_bins).map(|k| k as f64 * sr / n_fft as f64).collect();
+    let n = n_bins * n_frames;
 
-    // Frequency mask: fmin <= freq < fmax
-    let freq_mask: Vec<bool> = fft_freqs
-        .iter()
-        .map(|&f| FMIN <= f && f < FMAX)
+    let freq_mask: Vec<bool> = (0..n_bins)
+        .map(|f| {
+            let freq = f as f64 * sr / n_fft as f64;
+            FMIN <= freq && freq < FMAX
+        })
         .collect();
 
-    // Gradient along frequency axis: avg[f, t] = (mag[f+1, t] - mag[f-1, t]) / 2
-    // with edge handling (forward/backward difference at edges)
-    let mut avg = vec![0.0f64; n_bins * n_frames];
-    for t in 0..n_frames {
-        for f in 0..n_bins {
-            let idx = f * n_frames + t;
-            let center = mag[idx];
-            let above = if f + 1 < n_bins { mag[(f + 1) * n_frames + t] } else { center };
-            let below = if f > 0 { mag[(f - 1) * n_frames + t] } else { center };
-            avg[idx] = (above - below) * 0.5;
-        }
-    }
+    let mut pitches = vec![0.0f64; n];
+    let mut mags = vec![0.0f64; n];
 
-    // Parabolic interpolation shift
-    let shift = parabolic_interpolation(mag, n_bins, n_frames);
-
-    // dskew = 0.5 * avg * shift
-    let mut dskew = vec![0.0f64; n_bins * n_frames];
-    for i in 0..n_bins * n_frames {
-        dskew[i] = 0.5 * avg[i] * shift[i];
-    }
-
-    let mut pitches = vec![0.0f64; n_bins * n_frames];
-    let mut mags = vec![0.0f64; n_bins * n_frames];
+    let freq_per_bin = sr / n_fft as f64;
 
     for t in 0..n_frames {
-        // ref_value = threshold * max(mag[:, t])
         let col_max = (0..n_bins)
             .map(|f| mag[f * n_frames + t])
             .fold(0.0f64, f64::max);
         let ref_value = THRESHOLD * col_max;
 
-        // Find local maxima in the frequency direction above ref_value
-        for f in 0..n_bins {
+        for f in 1..n_bins.saturating_sub(1) {
             if !freq_mask[f] {
                 continue;
             }
@@ -117,65 +96,44 @@ fn piptrack(
             if val <= ref_value {
                 continue;
             }
-            // Local max check: mag[f] >= mag[f-1] and mag[f] >= mag[f+1]
-            // (librosa's localmax: x[i] > x[i-1] and x[i] >= x[i+1])
-            let is_lmax = if f == 0 {
-                false
-            } else if f == n_bins - 1 {
-                val > mag[(f - 1) * n_frames + t]
-            } else {
-                val > mag[(f - 1) * n_frames + t] && val >= mag[(f + 1) * n_frames + t]
-            };
-            if is_lmax {
-                pitches[idx] = (f as f64 + shift[idx]) * sr / n_fft as f64;
-                mags[idx] = val + dskew[idx];
+            let xm1 = mag[(f - 1) * n_frames + t];
+            let x1 = mag[(f + 1) * n_frames + t];
+
+            // Local max: mag[f] > mag[f-1] and mag[f] >= mag[f+1]
+            if !(val > xm1 && val >= x1) {
+                continue;
             }
+
+            // Parabolic interpolation (inlined)
+            let a = x1 + xm1 - 2.0 * val;
+            let b = (x1 - xm1) * 0.5;
+            let shift = if b.abs() >= a.abs() {
+                0.0
+            } else {
+                -b / a
+            };
+
+            // Gradient + dskew (inlined)
+            let gradient = (x1 - xm1) * 0.5;
+            let dskew = 0.5 * gradient * shift;
+
+            pitches[idx] = (f as f64 + shift) * freq_per_bin;
+            mags[idx] = val + dskew;
         }
     }
 
     (pitches, mags)
 }
 
-/// Piecewise parabolic interpolation, matching `_parabolic_interpolation`.
-///
-/// For each bin `f`, the shift is:
-///   a = x[f+1] + x[f-1] - 2*x[f]
-///   b = (x[f+1] - x[f-1]) / 2
-///   if |b| >= |a|: shift = 0
-///   else: shift = -b / a
-///
-/// Edge bins (f=0, f=n-1) get shift=0.
-fn parabolic_interpolation(mag: &[f64], n_bins: usize, n_frames: usize) -> Vec<f64> {
-    let mut shifts = vec![0.0f64; n_bins * n_frames];
-    for t in 0..n_frames {
-        for f in 1..n_bins.saturating_sub(1) {
-            let idx = f * n_frames + t;
-            let x0 = mag[idx];
-            let x1 = mag[(f + 1) * n_frames + t];
-            let xm1 = mag[(f - 1) * n_frames + t];
-            let a = x1 + xm1 - 2.0 * x0;
-            let b = (x1 - xm1) * 0.5;
-            if b.abs() >= a.abs() {
-                shifts[idx] = 0.0;
-            } else {
-                shifts[idx] = -b / a;
-            }
-        }
-    }
-    shifts
-}
-
 /// Estimate tuning from a collection of pitches, matching `librosa.pitch_tuning`.
 fn pitch_tuning(pitches: &[f64]) -> f64 {
-    // Filter out DC
     let freqs: Vec<f64> = pitches.iter().copied().filter(|&f| f > 0.0).collect();
     if freqs.is_empty() {
         return 0.0;
     }
 
-    // residual = mod(12 * hz_to_octs(f), 1.0)
     let a440 = 440.0;
-    let mut residuals: Vec<f64> = freqs
+    let residuals: Vec<f64> = freqs
         .iter()
         .map(|&f| {
             let octs = (f / (a440 / 16.0)).log2();
@@ -192,8 +150,6 @@ fn pitch_tuning(pitches: &[f64]) -> f64 {
         return 0.0;
     }
 
-    // Histogram: bins from -0.5 to 0.5, matching np.linspace(-0.5, 0.5, n)
-    // n = ceil(1/resolution) + 1, so there are n-1 bins
     let n_edges = ((1.0 / RESOLUTION).ceil() as usize) + 1;
     let n_hbins = n_edges - 1;
     let bin_width = 1.0 / n_hbins as f64;
@@ -206,7 +162,6 @@ fn pitch_tuning(pitches: &[f64]) -> f64 {
         counts[idx] += 1;
     }
 
-    // Find peak
     let mut best_idx = 0usize;
     let mut best_count = 0u64;
     for (i, &c) in counts.iter().enumerate() {
@@ -216,6 +171,5 @@ fn pitch_tuning(pitches: &[f64]) -> f64 {
         }
     }
 
-    // Return the LEFT edge of the peak bin (matching np.histogram behavior)
     bin_start + best_idx as f64 * bin_width
 }
