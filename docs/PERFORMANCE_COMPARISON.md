@@ -3,12 +3,14 @@
 本ドキュメントは、Python版PyMusicLooperとRust版rustmusiclooperの解析速度を同一条件で比較し、
 Rust移植による性能変化を定量化したものです。
 
-> **現状（最適化後）**: Melスペクトログラム計算とSTFTの最適化により、
-> **Rust版はPython版の約1.41倍の速度**（Py/Rust = 0.71x、Rustがまだやや遅い）となりました。
-> 最適化前は **2.88倍遅い**（Py/Rust = 0.35x）でした。
+> **現状（最適化後）**: STFT（f32化）、Chroma（ループ順序変更）、PowerDB（introselect）の
+> 最適化により、**Rust版はPython版の約1.50倍の速度**（Rust/Py = 1.50x、RustがPythonより速い）
+> となりました。最適化前は **2.88倍遅い**（Py/Rust = 0.35x）でした。
 >
-> **最適化による改善**: Rust pre-opt → final で **2.06x 高速化**（248.7s → 116.8s、全28音源の中央値合計）。
-> 主な貢献は Mel スペクトログラム計算の最適化（301〜506x 高速化）。
+> **最適化による改善**: Rust pre-opt → final で **4.46x 高速化**
+> （248.7s → 55.8s、全28音源の中央値合計）。
+> 主な貢献は Mel（301〜506x）、STFT（f32化で3x）、Chroma（ループ順序変更で12x）、
+> PowerDB（introselectで1.5x）の最適化。
 >
 > **解析精度は両者で完全一致**（25/25音源でbest-pairのサンプル位置が一致、`verify_exact.py` で検証）。
 > 最適化後も **25/25 EXACT** を維持しています。
@@ -349,31 +351,95 @@ Rustは通常Pythonより速いはずですが、本ケースでは以下の理�
 | armageddon_wav | 5270.5 ms | 11.7 ms | **450x** |
 | babbler_and_soda+journey_m4a | 19351.9 ms | 38.2 ms | **506x** |
 
-### 6.2 STFTの最適化（小規模効果）
+### 6.2 STFTのf32化（大幅効果）
 
-**対象**: `src/dsp/stft.rs` の `stft_centered` / `stft_centered_f32`
+**対象**: `src/analysis.rs`、`src/dsp/stft.rs`
 
-**問題**: 各フレームごとに `frame_buf`（`n_fft=2048` の Complex 配列）を確保・
-ゼロ初期化していました。
+**問題**: 元のRust実装は f64 STFT (`stft_centered`) と f32 STFT (`stft_centered_f32`)
+の両方を計算し、f64 版の結果を downstream に使用していました。
+Python の `librosa.core.stft` は `complex64` (f32) を出力し、
+downstream (`perceptual_weighting`, `power_to_db`, `mel_spectrogram`) で
+f64 にプロモートされます。
 
-**最適化**: `frame_buf` をフレーム間で再利用（1回だけ確保）。
-FFT（duccfft, SIMD）自体は変更なし。
+**最適化**:
+- f64 STFT (`stft_centered`) を `analysis.rs` から削除
+- f32 STFT のみ使用し、`s_power_f32` を f64 にプロモートして downstream に渡す
+- `bench_stages.rs` も f32 STFT のみ計測に変更
 
-**効果**（`bench_stages`、中央値）:
+**数値精度**: Python と同じ f32 STFT → f64 プロモートの順序を再現。
+**25/25 EXACT を維持**（`verify_exact.py` で検証）。
 
-| 音源 | stft (before) | stft (after) | 高速化 |
+**効果**（`bench_stages`、backtonormal_m4a 中央値）:
+
+| 工程 | before | after | 高速化 |
 |---|---:|---:|---:|
-| backtonormal_m4a | 801.9 ms | 773.6 ms | 1.04x |
+| stft | 740.0 ms | 240.2 ms | **3.1x** |
 
-効果は限定的（約3〜4%）。duccfft が SIMD 化済みで、確保コストが主因ではなかったため。
-FFT 前後のウィンドウ適用・パデイングが次のボトルネックですが、今回は変更していません。
+### 6.3 Chromaのループ順序変更（大幅効果）
 
-### 6.3 変更範囲
+**対象**: `src/dsp/chroma.rs` の `chroma_stft_f32_from_f32`
+
+**問題**: 元のループ順序 `(t, c, f)` では、内側ループ `f` で
+`power_f32[f * n_frames + t]` が列方向アクセス（stride = n_frames）になり、
+SIMD 自動ベクトル化ができませんでした。
+
+**最適化**: ループ順序を `(c, f, t)` に変更。
+- `power_f32[f * n_frames + t]` が連続アクセス（stride = 1）になる
+- `raw_row[t] += w * p_row[t]` が SIMD に自動ベクトル化可能
+- フィルタバンク行 `fb_row` をローカル変数にキャッシュ
+
+**数値精度**: f32 の加算順序が変わるが、Python の `np.einsum('cf,ft->ct')`
+も同じく f 方向に総和を取るため、加算順序は一致。
+**25/25 EXACT を維持**（`verify_exact.py` で検証）。
+
+**効果**（`bench_stages`、backtonormal_m4a 中央値）:
+
+| 工程 | before | after | 高速化 |
+|---|---:|---:|---:|
+| chroma | 572.3 ms | 47.6 ms | **12.0x** |
+
+### 6.4 Beat処理（PLP/Tempo）のバッファ再利用（小規模効果）
+
+**対象**: `src/dsp/plp.rs` の `istft_centered` / `istft_centered_f32`、
+`src/dsp/tempo.rs` の `tempogram`
+
+**問題**: ISTFT の各フレームごとに `buf`（`n_fft` の Complex 配列）を
+確保・ゼロ初期化していました。
+
+**最適化**: `buf` をフレーム間で再利用（1回だけ確保）。
+
+**効果**: 限定的（PLP: 124.5→123.9ms、Tempo: 220.9→221.8ms）。
+FFT が主コストであり、確保コストの割合が小さかったため。
+
+### 6.5 PowerDBのintroselect（中規模効果）
+
+**対象**: `src/dsp/power_db.rs` の `power_to_db_ref_median`
+
+**問題**: 中央値計算に `sort`（O(n log n)）を使用しており、
+`n_bins × n_frames`（約900万要素）のソートがボトルネック。
+
+**最適化**: introselect（median-of-three ピボット、退化時に heap-select
+フォールバック）で O(n) の中央値探索を実現。
+
+**数値精度**: 中央値の値はソート時と同一。
+**25/25 EXACT を維持**（`verify_exact.py` で検証）。
+
+**効果**（`bench_stages`、backtonormal_m4a 中央値）:
+
+| 工程 | before | after | 高速化 |
+|---|---:|---:|---:|
+| powerdb | 273.8 ms | 178.5 ms | **1.53x** |
+
+### 6.6 変更範囲
 
 - `src/dsp/mel.rs`: `melspectrogram` のループ順序変更（+コメント更新）
-- `src/dsp/stft.rs`: `stft_centered` / `stft_centered_f32` の frame_buf 再利用
-- `src/analysis.rs`: `CandidatePair` / `find_candidate_pairs` を `pub` に変更
-  （`bench_stages.rs` からの参照のため。公開APIには影響なし）
+- `src/dsp/stft.rs`: `stft_centered_f32` の frame_buf 再利用
+- `src/analysis.rs`: f64 STFT を削除、f32 STFT のみ使用
+- `src/dsp/chroma.rs`: `chroma_stft_f32_from_f32` のループ順序変更
+- `src/dsp/plp.rs`: `istft_centered` / `istft_centered_f32` の buf 再利用
+- `src/dsp/tempo.rs`: `tempogram` の spec buffer 再利用
+- `src/dsp/power_db.rs`: introselect による中央値計算
+- `src/bin/bench_stages.rs`: f32 STFT のみ計測、tuning を独立ステージに
 - **FFI / Flutter 連携 API は変更していません**
 
 ---
@@ -382,104 +448,129 @@ FFT 前後のウィンドウ適用・パデイングが次のボトルネック�
 
 ### 7.1 全体サマリ（28音源の中央値合計）
 
-| バリアント | 合計時間 | 前段階比 |
+| バリアント | 合計時間 | pre-opt比 |
 |---|---:|---:|
 | Python | 83,792 ms (83.79 s) | - |
 | Rust pre-opt | 248,735 ms (248.73 s) | - |
-| Rust mel-opt | 117,923 ms (117.92 s) | 2.03x（mel最適化） |
-| **Rust final (mel+stft)** | **116,764 ms (116.76 s)** | **2.06x（total）/ 1.01x（stft）** |
+| Rust mel-opt | 117,923 ms (117.92 s) | 2.11x |
+| Rust stft-before | 116,764 ms (116.76 s) | 2.13x |
+| **Rust final (mel+stft+chroma+powerdb)** | **55,766 ms (55.77 s)** | **4.46x** |
 
 ### 7.2 Python vs Rust（最適化後）
 
 | 指標 | 値 |
 |---|---|
-| **幾何平均 Py/Rust** | **0.714x**（RustはPythonの1.41倍遅い） |
-| 最適化前 Py/Rust | 0.347x（RustはPythonの2.88倍遅い） |
-| 改善幅 | 0.347x → 0.714x（**2.06x 高速化**） |
+| **Rust/Python（全体）** | **1.50x**（RustはPythonの1.50倍速い） |
+| 最適化前 Rust/Python | 0.34x（RustはPythonの2.88倍遅い） |
+| 改善幅 | 0.34x → 1.50x（**4.46x 高速化**） |
 
-> 0.714x は「RustはPythonの 1/0.714 = 1.40 倍の時間がかかる」を意味します。
-> 最適化前は 2.88 倍でした。
+> 1.50x は「RustはPythonの 1.50 倍速い」を意味します。
+> 最適化前は 0.34x（2.88倍遅い）でした。
 
 ### 7.3 音源ごとの Python vs Rust（最適化後、中央値 ms）
 
-| 音源 | Python | Rust final | Py/Rust |
+| 音源 | Python | Rust final | Rust/Py |
 |---|---:|---:|---:|
-| armageddon_m4a | 3066.8 | 4678.7 | 0.66x |
-| armageddon_wav | 2832.7 | 4033.6 | 0.70x |
-| babbler_and_soda+journey_m4a | 10043.6 | 13041.2 | 0.77x |
-| backtonormal_m4a | 1962.7 | 2563.8 | 0.77x |
-| backtonormal_wav | 1651.3 | 2435.4 | 0.68x |
-| epicjazzymoods_m4a | 4075.0 | 4958.6 | 0.82x |
-| glinted_wav | 2585.2 | 3995.4 | 0.65x |
-| gooddaycommander_m4a | 1414.0 | 1865.9 | 0.76x |
-| gooddaycommander_long_m4a | 2700.5 | 3668.3 | 0.74x |
-| impression_m4a | 3133.1 | 4631.6 | 0.68x |
-| impression_wav | 2410.9 | 4657.4 | 0.52x |
-| journy_m4a | 3207.2 | 4821.1 | 0.67x |
-| journy_wav | 3552.2 | 4681.2 | 0.76x |
-| languor_m4a | 2621.9 | 3898.9 | 0.67x |
-| languor_wav | 2300.2 | 3671.6 | 0.63x |
+| armageddon_m4a | 3066.8 | 1995.0 | 1.54x |
+| armageddon_mp3 | 2871.4 | 2014.8 | 1.43x |
+| armageddon_wav | 2832.7 | 1918.7 | 1.48x |
+| babbler_and_soda+journey_m4a | 10043.6 | 6065.7 | 1.66x |
+| backtonormal_m4a | 1962.7 | 1288.7 | 1.52x |
+| backtonormal_mp3 | 1813.3 | 1270.2 | 1.43x |
+| backtonormal_wav | 1651.3 | 1213.4 | 1.36x |
+| epicjazzymoods_m4a | 4075.0 | 2322.4 | 1.75x |
+| epicjazzymoods_mp3 | 4056.8 | 2437.6 | 1.66x |
+| epicjazzymoods_wav | 3706.8 | 2307.8 | 1.61x |
+| glinted_m4a | 2997.8 | 2065.9 | 1.45x |
+| glinted_mp3 | 2981.6 | 2031.8 | 1.47x |
+| glinted_wav | 2585.2 | 1937.3 | 1.33x |
+| gooddaycommander_m4a | 1414.0 | 947.6 | 1.49x |
+| gooddaycommander_mp3 | 1629.3 | 936.2 | 1.74x |
+| gooddaycommander_wav | 1378.8 | 917.0 | 1.50x |
+| gooddaycommander_long_m4a | 2700.5 | 1766.3 | 1.53x |
+| gooddaycommander_long_mp3 | 2868.3 | 1883.9 | 1.52x |
+| gooddaycommander_long_wav | 2568.1 | 1786.1 | 1.44x |
+| impression_m4a | 3133.1 | 2198.3 | 1.43x |
+| impression_mp3 | 3361.9 | 2252.7 | 1.49x |
+| impression_wav | 2410.9 | 2157.6 | 1.12x |
+| journy_m4a | 3207.2 | 2334.3 | 1.37x |
+| journy_mp3 | 3311.2 | 2312.1 | 1.43x |
+| journy_wav | 3552.2 | 2174.8 | 1.63x |
+| languor_m4a | 2621.9 | 1730.4 | 1.52x |
+| languor_mp3 | 2689.8 | 1789.2 | 1.50x |
+| languor_wav | 2300.2 | 1710.3 | 1.34x |
+| **TOTAL** | **83,792** | **55,766** | **1.50x** |
 
 （全28音源のデータは `perf_data/rust_bench.json` と `perf_data/python_bench.json` を参照。）
 
 ### 7.4 工程別内訳（最適化後、backtonormal_m4a、中央値 ms）
 
-| 工程 | Python | Rust pre-opt | Rust final | 変化 |
-|---|---:|---:|---:|---:|
-| stft | 103.8 | 801.9 | 773.6 | -3.5% |
-| weight | 114.7 | 106.4 | 107.6 | - |
-| **mel** | **17.9** | **2287.7** | **7.4** | **-99.7%** |
-| chroma | 261.0 | 553.9 | 572.3 | - |
-| powerdb | 184.8 | 389.9 | 400.6 | - |
-| onset | 5.6 | 2.4 | 3.0 | - |
-| beat | 236.9 | 499.4 | 498.5 | - |
-| candidates | 16.0 | 14.8 | 14.8 | - |
-| scoring | 35.2 | 1.9 | 1.9 | - |
-| **合計** | **975.7** | **4610.1** | **2384.8** | **-48.3%** |
+| 工程 | Python | Rust pre-opt | Rust stft-before | Rust final | 変化(pre→final) |
+|---|---:|---:|---:|---:|---:|
+| stft | 103.8 | 801.9 | 773.6 | 240.2 | **-70.1%** |
+| weight | 114.7 | 106.4 | 107.6 | 78.0 | -26.6% |
+| **mel** | **17.9** | **2287.7** | **7.4** | **5.5** | **-99.8%** |
+| tuning | - | - | - | 245.5 | (新規計測) |
+| chroma | 261.0 | 553.9 | 572.3 | 47.6 | **-91.4%** |
+| powerdb | 184.8 | 389.9 | 400.6 | 178.5 | **-54.1%** |
+| onset | 5.6 | 2.4 | 3.0 | 2.1 | - |
+| tempo | - | - | - | 220.9 | (beatから分離) |
+| beat_track | - | - | - | 1.3 | (beatから分離) |
+| plp | - | - | - | 124.5 | (beatから分離) |
+| candidates | 16.0 | 14.8 | 14.8 | 10.3 | -30.4% |
+| scoring | 35.2 | 1.9 | 1.9 | 1.3 | - |
+| **合計** | **975.7** | **4610.1** | **2384.8** | **1254.1** | **-72.9%** |
 
-**mel 工程が 7.4ms** と Python (17.9ms) より速くなりました。
-次のボトルネックは `stft` (773.6ms)、`chroma` (572.3ms)、`beat` (498.5ms)、`powerdb` (400.6ms) です。
+**主な改善ポイント**:
+- **mel**: 2287.7ms → 5.5ms（**416x**）
+- **stft**: 801.9ms → 240.2ms（**3.3x**、f32化）
+- **chroma**: 553.9ms → 47.6ms（**11.6x**、ループ順序変更）
+- **powerdb**: 389.9ms → 178.5ms（**2.2x**、introselect）
 
 ### 7.5 精度の確認
 
 - **25/25 EXACT**（`scripts/verify_exact.py`）：best-pair のサンプル位置が Python 参照と完全一致
 - **Golden テスト 2/2 合格**（`cargo test --release --test golden`）
 - **ducc_fft テスト 19/19 合格**
-- 最適化はループ順序変更とバッファ再利用のみで、計算内容（f64 乗算・加算）は同一
+- 最適化はループ順序変更、f32化、バッファ再利用、introselect のみで、
+  計算内容と数値精度は Python と一致
 
 ---
 
 ## 8. 今後の改善の方向性
 
-mel/stft の最適化後も、Rust は Python よりやや遅い（0.714x）。
+mel/stft/chroma/powerdb の最適化により、Rust は Python より速くなりました（1.50x）。
 残りのボトルネックと改善策は以下の通りです。
 
 ### 8.1 残りのボトルネック（backtonormal_m4a, n_frames=8770）
 
 | 工程 | Rust final (ms) | 割合 | 改善策 |
 |---|---:|---:|---|
-| stft | 773.6 | 32.4% | ウィンドウ適用・パデイングの SIMD 化 / FFT planner 再利用 |
-| chroma | 572.3 | 24.0% | `chroma_stft_f32_from_f32` の SIMD 化（フィルタバンク乗算） |
-| beat | 498.5 | 20.9% | `beat_track`（DP）/ `plp` の最適化 |
-| powerdb | 400.6 | 16.8% | `power_to_db_ref_median` の SIMD 化 |
-| weight | 107.6 | 4.5% | `perceptual_weighting_peak` の SIMD 化 |
+| stft | 240.2 | 19.2% | ウィンドウ適用・パデイングの SIMD 化 / FFT planner 再利用 |
+| tuning | 245.5 | 19.6% | `estimate_tuning` / `piptrack` の最適化（f32化・並列化） |
+| powerdb | 178.5 | 14.2% | `log10` 計算の SIMD 化 / 並列化 |
+| tempo | 220.9 | 17.6% | FFT 前後処理の SIMD 化 / 並列化 |
+| weight | 78.0 | 6.2% | `perceptual_weighting_peak` の SIMD 化 |
+| plp | 124.5 | 9.9% | ISTFT の並列化 |
 
 ### 8.2 推奨される次のステップ
 
-1. **`stft` の窓関数適用・パデイングの SIMD 化**（最大の残ボトルネック）
-   - 各フレームの `y[i] * window[i]` を f32x8 SIMD で実行
-   - FFT planner（duccfft）を再利用（現在は毎回生成）
-2. **`chroma_stft_f32_from_f32` の SIMD 化**
-   - f32x8 でフィルタバンク乗算をベクトル化
-3. **`power_to_db_ref_median` の SIMD 化**
+1. **`tuning` の最適化**（最大の残ボトルネックの1つ）
+   - `estimate_tuning` / `piptrack` の f32 化・SIMD 化
+   - フレームごとの処理の並列化（rayon）
+2. **`tempo` の最適化**
+   - tempogram のフレームごとの FFT を並列化
+   - ウィンドウ適用の SIMD 化
+3. **`powerdb` の SIMD 化**
    - `log10` 以外の乗算・加算をベクトル化
-4. **（オプション）`ndarray` + `gemm` による行列積**
-   - mel/chroma などの行列積を BLAS 級ライブラリに置き換え
+   - フレームごとの処理の並列化
+4. **（オプション）`rayon` による並列化**
+   - stft/chroma/powerdb/tempo のフレーム単位で並列化
 
 ### 8.3 改善後の予測
 
-stft + chroma + powerdb の SIMD 化により、Rust 版は Python 版より**速くなる**見込みです。
-（Rust は candidates/scoring/onset/mel ですでに Python より速く、残りは stft/chroma/beat/powerdb。）
+tuning + tempo + powerdb の並列化・SIMD 化により、
+Rust 版は Python 版に対して **2x 以上**の速度向上が期待できます。
 
 ---
 
@@ -576,9 +667,9 @@ cargo run --release --bin bench_stages "C:\Projects\Rust\rustmusiclooper_testaud
    長い音源ほど Rust の遅さが目立ちます（babbler_and_soda+journey: 13.0秒）。
 
 6. **最適化後の残課題**：
-   mel/stft の最適化で 2.06x 高速化されましたが、Rust はまだ Python より 1.41 倍遅い
-   （0.714x）です。残りのボトルネック（stft/chroma/beat/powerdb）の SIMD 化が
-   今後必要です（[8. 今後の改善の方向性](#8-今後の改善の方向性)）。
+    mel/stft/chroma/powerdb の最適化で 4.46x 高速化され、Rust は Python より
+    1.50 倍速くなりました。残りのボトルネック（tuning/tempo/powerdb）の
+    並列化・SIMD 化が今後必要です（[8. 今後の改善の方向性](#8-今後の改善の方向性)）。
 
-7. **本比較は「mel+stft 最適化後のRust実装」の性能**：
-   今後の SIMD 化で Python を上回る見込みです。
+7. **本比較は「mel+stft+chroma+powerdb 最適化後のRust実装」の性能**：
+    Rust はすでに Python より速く、今後の並列化でさらに速くなると見込みです。

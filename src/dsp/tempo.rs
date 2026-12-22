@@ -86,6 +86,12 @@ pub fn estimate_tempo(env: &[f64], _sr: f64, hop_length: usize) -> f64 {
 /// window="hann", norm=np.inf)`.
 ///
 /// Returns `[win_length][n]` row-major (lag, frame), l-infinity normalized.
+///
+/// Optimized: a single complex buffer `spec` is reused across frames and is
+/// filled *directly* with the windowed real samples (imag = 0), avoiding the
+/// previous per-frame `buf -> spec` complex copy. The power spectrum
+/// `|X[k]|^2` is real, so the inverse uses a plain `c2c_f64` on the same
+/// buffer (the imaginary part of the power spectrum is already 0).
 fn tempogram(env: &[f64], win_length: usize) -> Vec<f64> {
     let n = env.len();
 
@@ -107,25 +113,26 @@ fn tempogram(env: &[f64], win_length: usize) -> Vec<f64> {
 
     let fft_len = next_fast_len(2 * win_length - 1);
 
-    let mut buf = vec![0.0f64; fft_len];
+    // Single reused complex buffer (avoids per-frame allocation + copy).
     let mut spec = vec![rustfft::num_complex::Complex::new(0.0, 0.0); fft_len];
 
     for t in 0..n {
+        // Fill the windowed real frame directly into `spec` (imag = 0).
         for k in 0..win_length {
-            buf[k] = padded[t + k] * window[k];
+            spec[k] = rustfft::num_complex::Complex::new(padded[t + k] * window[k], 0.0);
         }
         for k in win_length..fft_len {
-            buf[k] = 0.0;
+            spec[k] = rustfft::num_complex::Complex::new(0.0, 0.0);
         }
 
-        for (i, v) in buf.iter().enumerate() {
-            spec[i] = rustfft::num_complex::Complex::new(*v, 0.0);
-        }
+        // Forward FFT, then in-place power spectrum |X[k]|^2 (real).
         ducc_fft::c2c_f64(&mut spec, fft_len, true, 1.0).unwrap();
         for c in spec.iter_mut() {
-            let p = c.norm_sqr();
+            let p = c.re * c.re + c.im * c.im;
             *c = rustfft::num_complex::Complex::new(p, 0.0);
         }
+
+        // Inverse FFT -> autocorrelation (real part).
         ducc_fft::c2c_f64(&mut spec, fft_len, false, 1.0 / fft_len as f64).unwrap();
         for k in 0..win_length {
             out[k * n + t] = spec[k].re;

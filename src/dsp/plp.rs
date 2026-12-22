@@ -55,14 +55,15 @@ fn plp_inner(env: &[f64], hop_length: usize) -> Vec<f64> {
     // Build the Fourier tempogram: `[n_bins][n_frames]`.
     // Frame t is centered at env[t-half], covering env[t-half .. t-half+n_fft].
     // With zero-padding: env indices < 0 or >= n are 0.
+    // A single frame buffer is reused across frames (avoids per-frame allocation).
     let mut ftgram = vec![Complex::new(0.0f64, 0.0f64); n_bins * n_frames];
+    let mut buf = vec![Complex::new(0.0f64, 0.0f64); n_fft];
     for t in 0..n_frames {
         let frame_start = t as i64 - half as i64;
-        let mut buf = vec![Complex::new(0.0f64, 0.0f64); n_fft];
         for i in 0..n_fft {
             let idx = frame_start + i as i64;
             let sample = if idx >= 0 && (idx as usize) < n {
-                env[idx as usize] as f64
+                env[idx as usize]
             } else {
                 0.0
             };
@@ -172,11 +173,10 @@ fn istft_centered(
 
     // Pre-compute the inverse FFT of each frame (real output)
     let mut frames = vec![vec![0.0f64; n_fft]; n_frames];
+    let mut buf = vec![Complex::new(0.0f64, 0.0f64); n_fft];
     for t in 0..n_frames {
-        let mut buf = vec![Complex::new(0.0f64, 0.0f64); n_fft];
-        let base = t * n_bins;
         for f in 0..n_bins {
-            buf[f] = spectrum[base + f];
+            buf[f] = spectrum[t * n_bins + f];
         }
         for f in 1..(n_fft / 2) {
             buf[n_fft - f] = Complex::new(buf[f].re, -buf[f].im);
@@ -421,11 +421,10 @@ fn istft_centered_f32(
 
     // Pre-compute inverse FFT of each frame
     let mut frames = vec![vec![0.0f32; n_fft]; n_frames];
+    let mut buf = vec![C32::new(0.0f32, 0.0f32); n_fft];
     for t in 0..n_frames {
-        let mut buf = vec![C32::new(0.0f32, 0.0f32); n_fft];
-        let base = t * n_bins;
         for f in 0..n_bins {
-            buf[f] = spectrum[base + f];
+            buf[f] = spectrum[t * n_bins + f];
         }
         for f in 1..(n_fft / 2) {
             buf[n_fft - f] = C32::new(buf[f].re, -buf[f].im);

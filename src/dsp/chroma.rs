@@ -125,13 +125,15 @@ pub fn chroma_stft_f32_from_f32(
     n_chroma: usize,
 ) -> Vec<f32> {
     let mut raw = vec![0.0f32; n_chroma * n_frames];
-    for t in 0..n_frames {
-        for c in 0..n_chroma {
-            let mut acc = 0.0f32;
-            for f in 0..n_bins {
-                acc += fb_f32[c * n_bins + f] * power_f32[f * n_frames + t];
+    for c in 0..n_chroma {
+        let fb_row = &fb_f32[c * n_bins..(c + 1) * n_bins];
+        let raw_row = &mut raw[c * n_frames..(c + 1) * n_frames];
+        for f in 0..n_bins {
+            let w = fb_row[f];
+            let p_row = &power_f32[f * n_frames..(f + 1) * n_frames];
+            for t in 0..n_frames {
+                raw_row[t] += w * p_row[t];
             }
-            raw[c * n_frames + t] = acc;
         }
     }
     for t in 0..n_frames {

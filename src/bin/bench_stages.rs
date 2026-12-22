@@ -15,7 +15,7 @@ use rustmusiclooper::dsp::mel::{mel_filterbank, melspectrogram};
 use rustmusiclooper::dsp::onset::onset_strength;
 use rustmusiclooper::dsp::plp;
 use rustmusiclooper::dsp::power_db::power_to_db_ref_median;
-use rustmusiclooper::dsp::stft::{power_from_stft, power_from_stft_f32, stft_centered, stft_centered_f32};
+use rustmusiclooper::dsp::stft::{power_from_stft_f32, stft_centered_f32};
 use rustmusiclooper::dsp::tempo;
 use rustmusiclooper::dsp::tuning;
 use rustmusiclooper::dsp::weighting::{fft_frequencies, perceptual_weighting_peak};
@@ -171,23 +171,24 @@ fn main() {
     println!("{:14} {:>10}", "stage", "median_ms");
     println!("{}", "-".repeat(26));
 
-    let (mut stfts, mut weights, mut mels, mut chromas, mut powerdbs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    let (mut onsets, mut beats, mut cands, mut scores) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut stfts, mut weights, mut mels, mut tunings, mut chromas, mut powerdbs) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut onsets, mut beats, mut beats_plp, mut beats_plp2, mut cands, mut scores) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut info = String::new();
 
     for i in 0..iterations {
+        // STFT stage: single f32 STFT (matches librosa's complex64). The f64
+        // power is promoted from the f32 result (librosa's downstream DSP runs
+        // in f64).
         let t = Instant::now();
-        let stft = stft_centered(&audio.audio, N_FFT, HOP_LENGTH, &window);
         let stft_f32 = stft_centered_f32(&audio.audio, N_FFT, HOP_LENGTH, &window);
         stfts.push(t.elapsed().as_secs_f64() * 1000.0);
-        let n_frames = stft.n_frames;
-        let s_power = power_from_stft(&stft);
+        let n_frames = stft_f32.n_frames;
         let s_power_f32 = power_from_stft_f32(&stft_f32);
         let s_power_f64_fb: Vec<f64> = s_power_f32.iter().map(|&v| v as f64).collect();
 
         let t = Instant::now();
         let freqs = fft_frequencies(rate as f64, N_FFT);
-        let mut s_weighted = s_power.clone();
+        let mut s_weighted = s_power_f64_fb.clone();
         perceptual_weighting_peak(&mut s_weighted, n_bins, &freqs);
         weights.push(t.elapsed().as_secs_f64() * 1000.0);
 
@@ -198,6 +199,9 @@ fn main() {
 
         let t = Instant::now();
         let est = tuning::estimate_tuning(&s_power_f64_fb, n_bins, n_frames, 22050.0, N_FFT);
+        tunings.push(t.elapsed().as_secs_f64() * 1000.0);
+
+        let t = Instant::now();
         let cf = chroma_filterbank_f32(22050.0, N_FFT, est, N_CHROMA);
         let chroma_f32 = chroma_stft_f32_from_f32(&s_power_f32, n_bins, n_frames, &cf, N_CHROMA);
         chromas.push(t.elapsed().as_secs_f64() * 1000.0);
@@ -214,14 +218,18 @@ fn main() {
 
         let t = Instant::now();
         let bpm = tempo::estimate_tempo(&env, rate as f64, HOP_LENGTH);
+        beats.push(t.elapsed().as_secs_f64() * 1000.0);
+        let t = Instant::now();
         let bd = beat_track::beat_track(&env, rate as f64, HOP_LENGTH, bpm);
+        beats_plp.push(t.elapsed().as_secs_f64() * 1000.0);
+        let t = Instant::now();
         let pl = plp::plp(&env, rate as f64, HOP_LENGTH);
         let bp = plp::localmax(&pl);
         let mut ba: Vec<usize> = bd;
         ba.extend_from_slice(&bp);
         ba.sort_unstable();
         ba.dedup();
-        beats.push(t.elapsed().as_secs_f64() * 1000.0);
+        beats_plp2.push(t.elapsed().as_secs_f64() * 1000.0);
 
         let t = Instant::now();
         let total_frames = (audio.total_duration * rate as f64 / HOP_LENGTH as f64) as usize;
@@ -241,14 +249,15 @@ fn main() {
     println!("{}", info);
     for (name, vals) in [
         ("stft", &mut stfts), ("weight", &mut weights), ("mel", &mut mels),
-        ("chroma", &mut chromas), ("powerdb", &mut powerdbs), ("onset", &mut onsets),
-        ("beat", &mut beats), ("candidates", &mut cands), ("scoring", &mut scores),
+        ("tuning", &mut tunings), ("chroma", &mut chromas), ("powerdb", &mut powerdbs),
+        ("onset", &mut onsets), ("tempo", &mut beats), ("beat_track", &mut beats_plp),
+        ("plp", &mut beats_plp2), ("candidates", &mut cands), ("scoring", &mut scores),
     ] {
         let med = median(vals);
         println!("{:14} {:10.1}", name, med);
     }
     println!("{}", "-".repeat(26));
-    let total: f64 = [stfts, weights, mels, chromas, powerdbs, onsets, beats, cands, scores].iter().map(|v| {
+    let total: f64 = [stfts, weights, mels, tunings, chromas, powerdbs, onsets, beats, beats_plp, beats_plp2, cands, scores].iter().map(|v| {
         let mut vv = v.clone();
         median(&mut vv)
     }).sum();

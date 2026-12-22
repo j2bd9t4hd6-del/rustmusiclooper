@@ -1,0 +1,1570 @@
+{
+  "armageddon_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_armageddon.m4a",
+    "n_pairs": 289,
+    "meta": "meta: rate=48000 ch=2 total_samples=7373824 total_duration=153.621 trim_offset=0 n_pairs=289",
+    "total_ms": {
+      "all": [
+        4773.07,
+        4664.87,
+        4695.87,
+        4676.48,
+        4680.98
+      ],
+      "warmup_excluded": [
+        4664.87,
+        4695.87,
+        4676.48,
+        4680.98
+      ],
+      "median": 4678.73,
+      "mean": 4679.55,
+      "min": 4664.87,
+      "max": 4695.87
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4773.07,
+        "n_pairs": 289,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373824 total_duration=153.621 trim_offset=0 n_pairs=289"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4664.87,
+        "n_pairs": 289,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373824 total_duration=153.621 trim_offset=0 n_pairs=289"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4695.87,
+        "n_pairs": 289,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373824 total_duration=153.621 trim_offset=0 n_pairs=289"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4676.48,
+        "n_pairs": 289,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373824 total_duration=153.621 trim_offset=0 n_pairs=289"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4680.98,
+        "n_pairs": 289,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373824 total_duration=153.621 trim_offset=0 n_pairs=289"
+      }
+    ]
+  },
+  "armageddon_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_armageddon.mp3",
+    "n_pairs": 295,
+    "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295",
+    "total_ms": {
+      "all": [
+        4680.35,
+        4527.8,
+        4183.13,
+        4231.17,
+        4232.45
+      ],
+      "warmup_excluded": [
+        4527.8,
+        4183.13,
+        4231.17,
+        4232.45
+      ],
+      "median": 4231.81,
+      "mean": 4293.64,
+      "min": 4183.13,
+      "max": 4527.8
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4680.35,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4527.8,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4183.13,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4231.17,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4232.45,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      }
+    ]
+  },
+  "armageddon_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_armageddon.wav",
+    "n_pairs": 295,
+    "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295",
+    "total_ms": {
+      "all": [
+        4141.03,
+        4175.77,
+        4024.85,
+        4012.16,
+        4042.24
+      ],
+      "warmup_excluded": [
+        4175.77,
+        4024.85,
+        4012.16,
+        4042.24
+      ],
+      "median": 4033.55,
+      "mean": 4063.76,
+      "min": 4012.16,
+      "max": 4175.77
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4141.03,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4175.77,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4024.85,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4012.16,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4042.24,
+        "n_pairs": 295,
+        "meta": "meta: rate=48000 ch=2 total_samples=7373009 total_duration=153.604 trim_offset=0 n_pairs=295"
+      }
+    ]
+  },
+  "babbler_and_soda+journey_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_babbler&soda+journey.m4a",
+    "n_pairs": 109,
+    "meta": "meta: rate=44100 ch=2 total_samples=23148544 total_duration=524.910 trim_offset=96256 n_pairs=109",
+    "total_ms": {
+      "all": [
+        13222.18,
+        13070.65,
+        13011.79,
+        12965.97,
+        13355.79
+      ],
+      "warmup_excluded": [
+        13070.65,
+        13011.79,
+        12965.97,
+        13355.79
+      ],
+      "median": 13041.22,
+      "mean": 13101.05,
+      "min": 12965.97,
+      "max": 13355.79
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 13222.18,
+        "n_pairs": 109,
+        "meta": "meta: rate=44100 ch=2 total_samples=23148544 total_duration=524.910 trim_offset=96256 n_pairs=109"
+      },
+      {
+        "iter": 1,
+        "total_ms": 13070.65,
+        "n_pairs": 109,
+        "meta": "meta: rate=44100 ch=2 total_samples=23148544 total_duration=524.910 trim_offset=96256 n_pairs=109"
+      },
+      {
+        "iter": 2,
+        "total_ms": 13011.79,
+        "n_pairs": 109,
+        "meta": "meta: rate=44100 ch=2 total_samples=23148544 total_duration=524.910 trim_offset=96256 n_pairs=109"
+      },
+      {
+        "iter": 3,
+        "total_ms": 12965.97,
+        "n_pairs": 109,
+        "meta": "meta: rate=44100 ch=2 total_samples=23148544 total_duration=524.910 trim_offset=96256 n_pairs=109"
+      },
+      {
+        "iter": 4,
+        "total_ms": 13355.79,
+        "n_pairs": 109,
+        "meta": "meta: rate=44100 ch=2 total_samples=23148544 total_duration=524.910 trim_offset=96256 n_pairs=109"
+      }
+    ]
+  },
+  "backtonormal_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_backtonormal.m4a",
+    "n_pairs": 637,
+    "meta": "meta: rate=48000 ch=2 total_samples=4496384 total_duration=93.675 trim_offset=0 n_pairs=637",
+    "total_ms": {
+      "all": [
+        2639.12,
+        2559.85,
+        2646.52,
+        2567.83,
+        2521.98
+      ],
+      "warmup_excluded": [
+        2559.85,
+        2646.52,
+        2567.83,
+        2521.98
+      ],
+      "median": 2563.84,
+      "mean": 2574.05,
+      "min": 2521.98,
+      "max": 2646.52
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 2639.12,
+        "n_pairs": 637,
+        "meta": "meta: rate=48000 ch=2 total_samples=4496384 total_duration=93.675 trim_offset=0 n_pairs=637"
+      },
+      {
+        "iter": 1,
+        "total_ms": 2559.85,
+        "n_pairs": 637,
+        "meta": "meta: rate=48000 ch=2 total_samples=4496384 total_duration=93.675 trim_offset=0 n_pairs=637"
+      },
+      {
+        "iter": 2,
+        "total_ms": 2646.52,
+        "n_pairs": 637,
+        "meta": "meta: rate=48000 ch=2 total_samples=4496384 total_duration=93.675 trim_offset=0 n_pairs=637"
+      },
+      {
+        "iter": 3,
+        "total_ms": 2567.83,
+        "n_pairs": 637,
+        "meta": "meta: rate=48000 ch=2 total_samples=4496384 total_duration=93.675 trim_offset=0 n_pairs=637"
+      },
+      {
+        "iter": 4,
+        "total_ms": 2521.98,
+        "n_pairs": 637,
+        "meta": "meta: rate=48000 ch=2 total_samples=4496384 total_duration=93.675 trim_offset=0 n_pairs=637"
+      }
+    ]
+  },
+  "backtonormal_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_backtonormal.mp3",
+    "n_pairs": 664,
+    "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664",
+    "total_ms": {
+      "all": [
+        2616.22,
+        2577.66,
+        2551.91,
+        2571.93,
+        2555.98
+      ],
+      "warmup_excluded": [
+        2577.66,
+        2551.91,
+        2571.93,
+        2555.98
+      ],
+      "median": 2563.95,
+      "mean": 2564.37,
+      "min": 2551.91,
+      "max": 2577.66
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 2616.22,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      },
+      {
+        "iter": 1,
+        "total_ms": 2577.66,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      },
+      {
+        "iter": 2,
+        "total_ms": 2551.91,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      },
+      {
+        "iter": 3,
+        "total_ms": 2571.93,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      },
+      {
+        "iter": 4,
+        "total_ms": 2555.98,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      }
+    ]
+  },
+  "backtonormal_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_backtonormal.wav",
+    "n_pairs": 664,
+    "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664",
+    "total_ms": {
+      "all": [
+        2466.81,
+        2440.91,
+        2429.91,
+        2417.61,
+        2466.64
+      ],
+      "warmup_excluded": [
+        2440.91,
+        2429.91,
+        2417.61,
+        2466.64
+      ],
+      "median": 2435.41,
+      "mean": 2438.77,
+      "min": 2417.61,
+      "max": 2466.64
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 2466.81,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      },
+      {
+        "iter": 1,
+        "total_ms": 2440.91,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      },
+      {
+        "iter": 2,
+        "total_ms": 2429.91,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      },
+      {
+        "iter": 3,
+        "total_ms": 2417.61,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      },
+      {
+        "iter": 4,
+        "total_ms": 2466.64,
+        "n_pairs": 664,
+        "meta": "meta: rate=48000 ch=2 total_samples=4495609 total_duration=93.659 trim_offset=0 n_pairs=664"
+      }
+    ]
+  },
+  "epicjazzymoods_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_epicjazzymoods.m4a",
+    "n_pairs": 750,
+    "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=750",
+    "total_ms": {
+      "all": [
+        5007.07,
+        4963.57,
+        4962.86,
+        4954.36,
+        4830.41
+      ],
+      "warmup_excluded": [
+        4963.57,
+        4962.86,
+        4954.36,
+        4830.41
+      ],
+      "median": 4958.61,
+      "mean": 4927.8,
+      "min": 4830.41,
+      "max": 4963.57
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 5007.07,
+        "n_pairs": 750,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=750"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4963.57,
+        "n_pairs": 750,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=750"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4962.86,
+        "n_pairs": 750,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=750"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4954.36,
+        "n_pairs": 750,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=750"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4830.41,
+        "n_pairs": 750,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=750"
+      }
+    ]
+  },
+  "epicjazzymoods_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_epicjazzymoods.mp3",
+    "n_pairs": 784,
+    "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=784",
+    "total_ms": {
+      "all": [
+        4912.28,
+        4845.47,
+        4967.49,
+        4877.07,
+        4851.01
+      ],
+      "warmup_excluded": [
+        4845.47,
+        4967.49,
+        4877.07,
+        4851.01
+      ],
+      "median": 4864.04,
+      "mean": 4885.26,
+      "min": 4845.47,
+      "max": 4967.49
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4912.28,
+        "n_pairs": 784,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=784"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4845.47,
+        "n_pairs": 784,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=784"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4967.49,
+        "n_pairs": 784,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=784"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4877.07,
+        "n_pairs": 784,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=784"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4851.01,
+        "n_pairs": 784,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=784"
+      }
+    ]
+  },
+  "epicjazzymoods_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_epicjazzymoods.wav",
+    "n_pairs": 782,
+    "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=782",
+    "total_ms": {
+      "all": [
+        4623.87,
+        4659.41,
+        4578.03,
+        4662.38,
+        4670.23
+      ],
+      "warmup_excluded": [
+        4659.41,
+        4578.03,
+        4662.38,
+        4670.23
+      ],
+      "median": 4660.9,
+      "mean": 4642.51,
+      "min": 4578.03,
+      "max": 4670.23
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4623.87,
+        "n_pairs": 782,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=782"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4659.41,
+        "n_pairs": 782,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=782"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4578.03,
+        "n_pairs": 782,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=782"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4662.38,
+        "n_pairs": 782,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=782"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4670.23,
+        "n_pairs": 782,
+        "meta": "meta: rate=48000 ch=2 total_samples=8640512 total_duration=180.011 trim_offset=512 n_pairs=782"
+      }
+    ]
+  },
+  "glinted_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_glinted.m4a",
+    "n_pairs": 69,
+    "meta": "meta: rate=48000 ch=2 total_samples=7493632 total_duration=156.117 trim_offset=76800 n_pairs=69",
+    "total_ms": {
+      "all": [
+        4058.65,
+        4093.31,
+        4100.32,
+        4088.33,
+        4184.41
+      ],
+      "warmup_excluded": [
+        4093.31,
+        4100.32,
+        4088.33,
+        4184.41
+      ],
+      "median": 4096.81,
+      "mean": 4116.59,
+      "min": 4088.33,
+      "max": 4184.41
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4058.65,
+        "n_pairs": 69,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493632 total_duration=156.117 trim_offset=76800 n_pairs=69"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4093.31,
+        "n_pairs": 69,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493632 total_duration=156.117 trim_offset=76800 n_pairs=69"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4100.32,
+        "n_pairs": 69,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493632 total_duration=156.117 trim_offset=76800 n_pairs=69"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4088.33,
+        "n_pairs": 69,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493632 total_duration=156.117 trim_offset=76800 n_pairs=69"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4184.41,
+        "n_pairs": 69,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493632 total_duration=156.117 trim_offset=76800 n_pairs=69"
+      }
+    ]
+  },
+  "glinted_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_glinted.mp3",
+    "n_pairs": 75,
+    "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75",
+    "total_ms": {
+      "all": [
+        4136.65,
+        4157.21,
+        4180.3,
+        4141.79,
+        4159.46
+      ],
+      "warmup_excluded": [
+        4157.21,
+        4180.3,
+        4141.79,
+        4159.46
+      ],
+      "median": 4158.34,
+      "mean": 4159.69,
+      "min": 4141.79,
+      "max": 4180.3
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4136.65,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4157.21,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4180.3,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4141.79,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4159.46,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      }
+    ]
+  },
+  "glinted_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_glinted.wav",
+    "n_pairs": 75,
+    "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75",
+    "total_ms": {
+      "all": [
+        3974.73,
+        4057.54,
+        3959.7,
+        4031.1,
+        3952.28
+      ],
+      "warmup_excluded": [
+        4057.54,
+        3959.7,
+        4031.1,
+        3952.28
+      ],
+      "median": 3995.4,
+      "mean": 4000.15,
+      "min": 3952.28,
+      "max": 4057.54
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 3974.73,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4057.54,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      },
+      {
+        "iter": 2,
+        "total_ms": 3959.7,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4031.1,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      },
+      {
+        "iter": 4,
+        "total_ms": 3952.28,
+        "n_pairs": 75,
+        "meta": "meta: rate=48000 ch=2 total_samples=7493173 total_duration=156.108 trim_offset=76800 n_pairs=75"
+      }
+    ]
+  },
+  "gooddaycommander_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_gooddaycommander.m4a",
+    "n_pairs": 18,
+    "meta": "meta: rate=48000 ch=2 total_samples=3316736 total_duration=69.099 trim_offset=2048 n_pairs=18",
+    "total_ms": {
+      "all": [
+        1919.57,
+        1877.24,
+        1857.61,
+        1874.12,
+        1856.37
+      ],
+      "warmup_excluded": [
+        1877.24,
+        1857.61,
+        1874.12,
+        1856.37
+      ],
+      "median": 1865.86,
+      "mean": 1866.34,
+      "min": 1856.37,
+      "max": 1877.24
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 1919.57,
+        "n_pairs": 18,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316736 total_duration=69.099 trim_offset=2048 n_pairs=18"
+      },
+      {
+        "iter": 1,
+        "total_ms": 1877.24,
+        "n_pairs": 18,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316736 total_duration=69.099 trim_offset=2048 n_pairs=18"
+      },
+      {
+        "iter": 2,
+        "total_ms": 1857.61,
+        "n_pairs": 18,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316736 total_duration=69.099 trim_offset=2048 n_pairs=18"
+      },
+      {
+        "iter": 3,
+        "total_ms": 1874.12,
+        "n_pairs": 18,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316736 total_duration=69.099 trim_offset=2048 n_pairs=18"
+      },
+      {
+        "iter": 4,
+        "total_ms": 1856.37,
+        "n_pairs": 18,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316736 total_duration=69.099 trim_offset=2048 n_pairs=18"
+      }
+    ]
+  },
+  "gooddaycommander_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_gooddaycommander.mp3",
+    "n_pairs": 19,
+    "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19",
+    "total_ms": {
+      "all": [
+        1874.48,
+        1903.27,
+        1902.04,
+        1884.05,
+        1874.79
+      ],
+      "warmup_excluded": [
+        1903.27,
+        1902.04,
+        1884.05,
+        1874.79
+      ],
+      "median": 1893.05,
+      "mean": 1891.04,
+      "min": 1874.79,
+      "max": 1903.27
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 1874.48,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      },
+      {
+        "iter": 1,
+        "total_ms": 1903.27,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      },
+      {
+        "iter": 2,
+        "total_ms": 1902.04,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      },
+      {
+        "iter": 3,
+        "total_ms": 1884.05,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      },
+      {
+        "iter": 4,
+        "total_ms": 1874.79,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      }
+    ]
+  },
+  "gooddaycommander_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_gooddaycommander.wav",
+    "n_pairs": 19,
+    "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19",
+    "total_ms": {
+      "all": [
+        1786.21,
+        1768.37,
+        1759.36,
+        1794.2,
+        1801.0
+      ],
+      "warmup_excluded": [
+        1768.37,
+        1759.36,
+        1794.2,
+        1801.0
+      ],
+      "median": 1781.28,
+      "mean": 1780.73,
+      "min": 1759.36,
+      "max": 1801.0
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 1786.21,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      },
+      {
+        "iter": 1,
+        "total_ms": 1768.37,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      },
+      {
+        "iter": 2,
+        "total_ms": 1759.36,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      },
+      {
+        "iter": 3,
+        "total_ms": 1794.2,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      },
+      {
+        "iter": 4,
+        "total_ms": 1801.0,
+        "n_pairs": 19,
+        "meta": "meta: rate=48000 ch=2 total_samples=3316367 total_duration=69.091 trim_offset=2048 n_pairs=19"
+      }
+    ]
+  },
+  "gooddaycommander_long_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_gooddaycommander_long.m4a",
+    "n_pairs": 551,
+    "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=551",
+    "total_ms": {
+      "all": [
+        3688.0,
+        3695.01,
+        3641.5,
+        3754.86,
+        3581.68
+      ],
+      "warmup_excluded": [
+        3695.01,
+        3641.5,
+        3754.86,
+        3581.68
+      ],
+      "median": 3668.26,
+      "mean": 3668.26,
+      "min": 3581.68,
+      "max": 3754.86
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 3688.0,
+        "n_pairs": 551,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=551"
+      },
+      {
+        "iter": 1,
+        "total_ms": 3695.01,
+        "n_pairs": 551,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=551"
+      },
+      {
+        "iter": 2,
+        "total_ms": 3641.5,
+        "n_pairs": 551,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=551"
+      },
+      {
+        "iter": 3,
+        "total_ms": 3754.86,
+        "n_pairs": 551,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=551"
+      },
+      {
+        "iter": 4,
+        "total_ms": 3581.68,
+        "n_pairs": 551,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=551"
+      }
+    ]
+  },
+  "gooddaycommander_long_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_gooddaycommander_long.mp3",
+    "n_pairs": 569,
+    "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=569",
+    "total_ms": {
+      "all": [
+        3663.93,
+        3694.84,
+        3672.09,
+        3657.63,
+        3758.53
+      ],
+      "warmup_excluded": [
+        3694.84,
+        3672.09,
+        3657.63,
+        3758.53
+      ],
+      "median": 3683.47,
+      "mean": 3695.77,
+      "min": 3657.63,
+      "max": 3758.53
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 3663.93,
+        "n_pairs": 569,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=569"
+      },
+      {
+        "iter": 1,
+        "total_ms": 3694.84,
+        "n_pairs": 569,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=569"
+      },
+      {
+        "iter": 2,
+        "total_ms": 3672.09,
+        "n_pairs": 569,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=569"
+      },
+      {
+        "iter": 3,
+        "total_ms": 3657.63,
+        "n_pairs": 569,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=569"
+      },
+      {
+        "iter": 4,
+        "total_ms": 3758.53,
+        "n_pairs": 569,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=569"
+      }
+    ]
+  },
+  "gooddaycommander_long_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_gooddaycommander_long.wav",
+    "n_pairs": 568,
+    "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=568",
+    "total_ms": {
+      "all": [
+        3664.73,
+        3613.1,
+        3664.59,
+        3690.81,
+        3721.52
+      ],
+      "warmup_excluded": [
+        3613.1,
+        3664.59,
+        3690.81,
+        3721.52
+      ],
+      "median": 3677.7,
+      "mean": 3672.51,
+      "min": 3613.1,
+      "max": 3721.52
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 3664.73,
+        "n_pairs": 568,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=568"
+      },
+      {
+        "iter": 1,
+        "total_ms": 3613.1,
+        "n_pairs": 568,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=568"
+      },
+      {
+        "iter": 2,
+        "total_ms": 3664.59,
+        "n_pairs": 568,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=568"
+      },
+      {
+        "iter": 3,
+        "total_ms": 3690.81,
+        "n_pairs": 568,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=568"
+      },
+      {
+        "iter": 4,
+        "total_ms": 3721.52,
+        "n_pairs": 568,
+        "meta": "meta: rate=48000 ch=2 total_samples=6480896 total_duration=135.019 trim_offset=1024 n_pairs=568"
+      }
+    ]
+  },
+  "impression_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_impression.m4a",
+    "n_pairs": 513,
+    "meta": "meta: rate=48000 ch=2 total_samples=7760896 total_duration=161.685 trim_offset=0 n_pairs=513",
+    "total_ms": {
+      "all": [
+        4608.92,
+        4612.9,
+        4691.57,
+        4569.99,
+        4650.41
+      ],
+      "warmup_excluded": [
+        4612.9,
+        4691.57,
+        4569.99,
+        4650.41
+      ],
+      "median": 4631.65,
+      "mean": 4631.22,
+      "min": 4569.99,
+      "max": 4691.57
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4608.92,
+        "n_pairs": 513,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760896 total_duration=161.685 trim_offset=0 n_pairs=513"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4612.9,
+        "n_pairs": 513,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760896 total_duration=161.685 trim_offset=0 n_pairs=513"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4691.57,
+        "n_pairs": 513,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760896 total_duration=161.685 trim_offset=0 n_pairs=513"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4569.99,
+        "n_pairs": 513,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760896 total_duration=161.685 trim_offset=0 n_pairs=513"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4650.41,
+        "n_pairs": 513,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760896 total_duration=161.685 trim_offset=0 n_pairs=513"
+      }
+    ]
+  },
+  "impression_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_impression.mp3",
+    "n_pairs": 514,
+    "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=514",
+    "total_ms": {
+      "all": [
+        4523.16,
+        4555.53,
+        4939.5,
+        5170.18,
+        4865.57
+      ],
+      "warmup_excluded": [
+        4555.53,
+        4939.5,
+        5170.18,
+        4865.57
+      ],
+      "median": 4902.53,
+      "mean": 4882.69,
+      "min": 4555.53,
+      "max": 5170.18
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4523.16,
+        "n_pairs": 514,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=514"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4555.53,
+        "n_pairs": 514,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=514"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4939.5,
+        "n_pairs": 514,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=514"
+      },
+      {
+        "iter": 3,
+        "total_ms": 5170.18,
+        "n_pairs": 514,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=514"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4865.57,
+        "n_pairs": 514,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=514"
+      }
+    ]
+  },
+  "impression_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_impression.wav",
+    "n_pairs": 515,
+    "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=515",
+    "total_ms": {
+      "all": [
+        4713.37,
+        4844.63,
+        4801.42,
+        4332.77,
+        4513.29
+      ],
+      "warmup_excluded": [
+        4844.63,
+        4801.42,
+        4332.77,
+        4513.29
+      ],
+      "median": 4657.35,
+      "mean": 4623.03,
+      "min": 4332.77,
+      "max": 4844.63
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4713.37,
+        "n_pairs": 515,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=515"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4844.63,
+        "n_pairs": 515,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=515"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4801.42,
+        "n_pairs": 515,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=515"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4332.77,
+        "n_pairs": 515,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=515"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4513.29,
+        "n_pairs": 515,
+        "meta": "meta: rate=48000 ch=2 total_samples=7760841 total_duration=161.684 trim_offset=0 n_pairs=515"
+      }
+    ]
+  },
+  "journy_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_journy.m4a",
+    "n_pairs": 25,
+    "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25",
+    "total_ms": {
+      "all": [
+        4677.67,
+        4833.71,
+        4808.58,
+        4961.13,
+        4709.43
+      ],
+      "warmup_excluded": [
+        4833.71,
+        4808.58,
+        4961.13,
+        4709.43
+      ],
+      "median": 4821.15,
+      "mean": 4828.21,
+      "min": 4709.43,
+      "max": 4961.13
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4677.67,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4833.71,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4808.58,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4961.13,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4709.43,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      }
+    ]
+  },
+  "journy_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_journy.mp3",
+    "n_pairs": 25,
+    "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25",
+    "total_ms": {
+      "all": [
+        4703.66,
+        4693.33,
+        4761.47,
+        4625.55,
+        4932.66
+      ],
+      "warmup_excluded": [
+        4693.33,
+        4761.47,
+        4625.55,
+        4932.66
+      ],
+      "median": 4727.4,
+      "mean": 4753.25,
+      "min": 4625.55,
+      "max": 4932.66
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4703.66,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4693.33,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4761.47,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4625.55,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4932.66,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      }
+    ]
+  },
+  "journy_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_journy.wav",
+    "n_pairs": 25,
+    "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25",
+    "total_ms": {
+      "all": [
+        4703.27,
+        4650.0,
+        4571.57,
+        4712.47,
+        4748.36
+      ],
+      "warmup_excluded": [
+        4650.0,
+        4571.57,
+        4712.47,
+        4748.36
+      ],
+      "median": 4681.24,
+      "mean": 4670.6,
+      "min": 4571.57,
+      "max": 4748.36
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 4703.27,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 1,
+        "total_ms": 4650.0,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 2,
+        "total_ms": 4571.57,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 3,
+        "total_ms": 4712.47,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      },
+      {
+        "iter": 4,
+        "total_ms": 4748.36,
+        "n_pairs": 25,
+        "meta": "meta: rate=48000 ch=2 total_samples=8300544 total_duration=172.928 trim_offset=24064 n_pairs=25"
+      }
+    ]
+  },
+  "languor_m4a": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_languor.m4a",
+    "n_pairs": 581,
+    "meta": "meta: rate=48000 ch=2 total_samples=6430720 total_duration=133.973 trim_offset=0 n_pairs=581",
+    "total_ms": {
+      "all": [
+        3827.9,
+        3982.17,
+        3952.24,
+        3765.36,
+        3845.62
+      ],
+      "warmup_excluded": [
+        3982.17,
+        3952.24,
+        3765.36,
+        3845.62
+      ],
+      "median": 3898.93,
+      "mean": 3886.35,
+      "min": 3765.36,
+      "max": 3982.17
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 3827.9,
+        "n_pairs": 581,
+        "meta": "meta: rate=48000 ch=2 total_samples=6430720 total_duration=133.973 trim_offset=0 n_pairs=581"
+      },
+      {
+        "iter": 1,
+        "total_ms": 3982.17,
+        "n_pairs": 581,
+        "meta": "meta: rate=48000 ch=2 total_samples=6430720 total_duration=133.973 trim_offset=0 n_pairs=581"
+      },
+      {
+        "iter": 2,
+        "total_ms": 3952.24,
+        "n_pairs": 581,
+        "meta": "meta: rate=48000 ch=2 total_samples=6430720 total_duration=133.973 trim_offset=0 n_pairs=581"
+      },
+      {
+        "iter": 3,
+        "total_ms": 3765.36,
+        "n_pairs": 581,
+        "meta": "meta: rate=48000 ch=2 total_samples=6430720 total_duration=133.973 trim_offset=0 n_pairs=581"
+      },
+      {
+        "iter": 4,
+        "total_ms": 3845.62,
+        "n_pairs": 581,
+        "meta": "meta: rate=48000 ch=2 total_samples=6430720 total_duration=133.973 trim_offset=0 n_pairs=581"
+      }
+    ]
+  },
+  "languor_mp3": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_languor.mp3",
+    "n_pairs": 591,
+    "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591",
+    "total_ms": {
+      "all": [
+        3891.25,
+        3974.02,
+        3942.44,
+        3897.05,
+        3786.88
+      ],
+      "warmup_excluded": [
+        3974.02,
+        3942.44,
+        3897.05,
+        3786.88
+      ],
+      "median": 3919.74,
+      "mean": 3900.1,
+      "min": 3786.88,
+      "max": 3974.02
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 3891.25,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      },
+      {
+        "iter": 1,
+        "total_ms": 3974.02,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      },
+      {
+        "iter": 2,
+        "total_ms": 3942.44,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      },
+      {
+        "iter": 3,
+        "total_ms": 3897.05,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      },
+      {
+        "iter": 4,
+        "total_ms": 3786.88,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      }
+    ]
+  },
+  "languor_wav": {
+    "path": "C:\\Projects\\Rust\\rustmusiclooper_testaudiofile\\test_audio_languor.wav",
+    "n_pairs": 591,
+    "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591",
+    "total_ms": {
+      "all": [
+        3672.96,
+        3710.07,
+        3677.79,
+        3662.62,
+        3665.37
+      ],
+      "warmup_excluded": [
+        3710.07,
+        3677.79,
+        3662.62,
+        3665.37
+      ],
+      "median": 3671.58,
+      "mean": 3678.96,
+      "min": 3662.62,
+      "max": 3710.07
+    },
+    "detail": [
+      {
+        "iter": 0,
+        "total_ms": 3672.96,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      },
+      {
+        "iter": 1,
+        "total_ms": 3710.07,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      },
+      {
+        "iter": 2,
+        "total_ms": 3677.79,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      },
+      {
+        "iter": 3,
+        "total_ms": 3662.62,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      },
+      {
+        "iter": 4,
+        "total_ms": 3665.37,
+        "n_pairs": 591,
+        "meta": "meta: rate=48000 ch=2 total_samples=6429769 total_duration=133.954 trim_offset=0 n_pairs=591"
+      }
+    ]
+  }
+}

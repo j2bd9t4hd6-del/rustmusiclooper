@@ -7,7 +7,7 @@ use crate::dsp::chroma::{chroma_filterbank_f32, chroma_stft_f32_from_f32};
 use crate::dsp::mel::{mel_filterbank, melspectrogram};
 use crate::dsp::onset::onset_strength;
 use crate::dsp::plp;
-use crate::dsp::stft::{power_from_stft, stft_centered, stft_centered_f32, power_from_stft_f32};
+use crate::dsp::stft::{stft_centered_f32, power_from_stft_f32};
 use crate::dsp::tempo;
 use crate::dsp::power_db::power_to_db_ref_median;
 use crate::dsp::tuning;
@@ -68,27 +68,26 @@ pub fn find_loop_pairs(audio: &AudioData, params: &Params) -> Vec<LoopPairRespon
     let n_bins = N_FFT / 2 + 1;
     let rate = audio.rate;
 
-    // ---- STFT + power ----
+    // ---- STFT + power (single f32 STFT, matching librosa's complex64) ----
+    // Python's librosa.core.stft produces complex64. We compute the f32 STFT
+    // once and promote it to f64 for the perceptual_weighting / power_db / mel
+    // pipeline (which librosa evaluates in float64 internally).
     let window = hann_periodic(N_FFT);
-    let stft = stft_centered(&audio.audio, N_FFT, HOP_LENGTH, &window);
-    let n_frames = stft.n_frames;
-    let s_power = power_from_stft(&stft);
-
-    // ---- chroma (f32 pipeline matching librosa.chroma_stft) ----
-    // Python: librosa.feature.chroma_stft(S=S_power)  Esr defaults to 22050!
-    // This affects both estimate_tuning and filters.chroma.
-    // We must use f32 STFT to match Python's complex64 FFT.
     let stft_f32 = stft_centered_f32(&audio.audio, N_FFT, HOP_LENGTH, &window);
+    let n_frames = stft_f32.n_frames;
     let s_power_f32 = power_from_stft_f32(&stft_f32);
     let s_power_f64_fb: Vec<f64> = s_power_f32.iter().map(|&v| v as f64).collect();
+
+    // ---- chroma (f32 pipeline matching librosa.chroma_stft) ----
     let est_tuning = tuning::estimate_tuning(&s_power_f64_fb, n_bins, n_frames, 22050.0, N_FFT);
     let chroma_fb = chroma_filterbank_f32(22050.0, N_FFT, est_tuning, N_CHROMA);
     let chroma_f32 = chroma_stft_f32_from_f32(&s_power_f32, n_bins, n_frames, &chroma_fb, N_CHROMA);
     let chroma: Vec<f64> = chroma_f32.iter().map(|&v| v as f64).collect();
 
     // ---- perceptual-weighted power (S_weighed): ref=peak + A-weighting ----
+    // Promote f32 power to f64 (librosa's perceptual_weighting runs in f64).
     let freqs = fft_frequencies(rate as f64, N_FFT);
-    let mut s_weighted = s_power.clone();
+    let mut s_weighted = s_power_f64_fb.clone();
     perceptual_weighting_peak(&mut s_weighted, n_bins, &freqs);
 
     // ---- mel spectrogram (for onset): input = S_weighed (dB domain) ----
